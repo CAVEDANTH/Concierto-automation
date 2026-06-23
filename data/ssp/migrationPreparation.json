@@ -1,0 +1,89 @@
+{
+  "basicDetails": {
+    "ipAddress": {
+      "discoverySourceType": "IP Address",
+      "scopeNamePrefix": "HostScope",
+      "migrationLeadName": "Vedanth",
+      "migrationLeadEmail": "vedanth@trianz.com",
+      "description": "Creating the scope using IP Address",
+      "location": "India",
+      "dataCenter": "BLR",
+      "discoveryDeploymentModel": "Local",
+      "wmiEnabled": "No",
+      "sshPort": "22",
+      "winRMPort": "5986"
+    },
+    "fileScope": {
+      "discoverySourceType": "File Inventory",
+      "scopeNamePrefix": "FS",
+      "migrationLeadName": "Vedanth",
+      "migrationLeadEmail": "Vedanth.mugalihal@trianz.com",
+      "description": "Creating the file based scope",
+      "location": "India",
+      "dataCenter": "BLR"
+    }
+  },
+  "fileScopeSourceAndTarget": {
+    "sourceEnvironment": "VMware vCenter",
+    "sourceHostName": "Host",
+    "targetEnvironment": "AWS",
+    "targetAccountName": "CloudAccTarget882",
+    "targetRegion": "us-east-1"
+  },
+  "fileScopeUpload": {
+    "uploadOption": "Other Files",
+    "filePath": "uploads/FileBasedDiscovery/CA_Auto.csv",
+    "transformationMappingSearchTerm": "business_mapping",
+    "transformationMappingName": "business_mapping"
+  },
+  "sourceAndTargetEnvironment": {
+    "sourceEnvironment": "VMware vCenter",
+    "hostName": "Host",
+    "targetEnvironment": "AWS",
+    "accountName": "CloudAccTarget882",
+    "targetAwsRegion": "us-east-1"
+  },
+  "replicationServer": {
+    "replicationServerName": "PS_CA_ProxyServer_0609100558"
+  },
+  "newReplicationServer": {
+    "serverNamePrefix": "ProxyServer",
+    "ipAddress": "10.20.17.44",
+    "username": "cmuser",
+    "sshKeyFilePath": "uploads/ssh-keys/lab_JH.txt",
+    "passphraseSshKey": "",
+    "replicationServerType": "Linux",
+    "privilegeEscalation": "sudo"
+  },
+  "replicationServerValidation": {
+    "replicationServerName": "PS_CA_ProxyServer_0609100558",
+    "refreshIntervalMs": 5000,
+    "maxRefreshAttempts": 60
+  },
+  "credentials": {
+    "windowsCredentialName": "CRD_CA_Windows_NTLM_Creds",
+    "linuxCredentialName": "CRD_CA_Lin_102017"
+  },
+  "sourceVms": {
+    "replicationServerName": "PS_TRNZ_validationserv",
+    "vms": [
+      {
+        "osType": "Windows",
+        "privateIpAddress": "10.20.17.70",
+        "instanceType": "t3a.medium"
+      },
+      {
+        "osType": "Windows",
+        "privateIpAddress": "10.20.17.59",
+        "instanceType": "t3a.xlarge"
+      }
+    ]
+  },
+  "vmValidation": {
+    "refreshIntervalMs": 5000,
+    "maxRefreshAttempts": 120
+  },
+  "notifyTeam": {
+    "teamMemberName": "vedanth"
+  }
+}

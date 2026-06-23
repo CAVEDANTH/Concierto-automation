@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Concierto Migrate — Sanity Pipeline</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: 'Segoe UI', system-ui, sans-serif; background: radial-gradient(1200px 600px at 20% -10%, #1e293b, #0b1220 60%); color:#e2e8f0; min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:22px 32px; border-bottom:1px solid #1e293b; position:sticky; top:0; backdrop-filter: blur(6px); background:rgba(11,18,32,.7); }
+  .brand { font-size:20px; font-weight:700; letter-spacing:.3px; }
+  .brand span { color:#38bdf8; }
+  .right { display:flex; align-items:center; gap:16px; font-size:13px; color:#94a3b8; }
+  .badge { font-weight:700; font-size:12px; padding:5px 12px; border-radius:999px; }
+  .badge.run { color:#f59e0b; background:rgba(245,158,11,.12); animation:blink 1.4s ease-in-out infinite; }
+  .badge.done { color:#22c55e; background:rgba(34,197,94,.12); }
+  main { padding:28px 32px; display:flex; flex-direction:column; gap:22px; max-width:1500px; margin:0 auto; }
+  .card { background:linear-gradient(180deg,#101a2e,#0d1626); border:1px solid #1e293b; border-radius:16px; padding:20px 22px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .card-head { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:12px; }
+  .card-title { font-size:16px; font-weight:600; }
+  .card-meta { text-align:right; }
+  .pct { font-size:26px; font-weight:800; color:#f8fafc; }
+  .sub { display:block; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:.6px; }
+  .bar { height:9px; border-radius:999px; background:#1e293b; overflow:hidden; margin-bottom:18px; }
+  .fill { height:100%; border-radius:999px; transition:width .5s ease; }
+  .pipeline { display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; }
+  .stage { display:flex; flex-direction:column; align-items:center; width:96px; text-align:center; }
+  .node { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#0b1220; background:var(--c); border:3px solid var(--c); box-shadow:0 0 0 4px rgba(255,255,255,.03); }
+  .stage .label { margin-top:8px; font-size:11px; line-height:1.3; color:#cbd5e1; min-height:30px; }
+  .stage.running .node { color:#fff; animation:pulse 1.2s ease-in-out infinite; }
+  .conn { height:3px; width:18px; margin-top:18px; border-radius:2px; flex:0 0 auto; }
+  .legend { display:flex; gap:18px; font-size:12px; color:#94a3b8; padding:0 32px 30px; max-width:1500px; margin:0 auto; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  @keyframes pulse { 0%,100%{ box-shadow:0 0 0 0 rgba(245,158,11,.5);} 50%{ box-shadow:0 0 0 7px rgba(245,158,11,0);} }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.45;} }
+  .empty { color:#64748b; padding:40px; text-align:center; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">Concierto <span>Migrate</span> — Sanity Pipeline</div>
+    <div class="right"><span class="badge done">● COMPLETE</span><span>Updated 22/6/2026, 8:42:01 pm</span></div>
+  </header>
+  <main>
+    
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">End-to-End Migration (Host → File → Assessment → Mobilize → Migrate)</div>
+      <div class="card-meta"><span class="pct">100%</span><span class="sub">COMPLETE</span></div>
+    </div>
+    <div class="bar"><div class="fill" style="width:100%;background:linear-gradient(90deg,#22c55e,#16a34a)"></div></div>
+    <div class="pipeline">
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Login</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Migration Scope (IP Address)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Add Source &amp; Target Environment</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Add Replication Server</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Replication Server Validation</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Add Source Credentials</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Add Source VMs</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Source VM Validation</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Notify Team → Cloud Ignite (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Discovery (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Activate Discovery (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Launch &amp; Monitor Discovery (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Verify Discovery Logs (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">View Component Details (Host)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Migration Scope (File Inventory)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Add Source &amp; Target Environment (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Upload File + Transformation Mapping</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Notify Team → Cloud Ignite (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Discovery (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Activate Discovery (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Launch &amp; Monitor Discovery (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Verify Discovery Logs (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">View Component Details (File)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Assessment</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Assessment Completed</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Review: Discovered Real Estate</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Review: Application Summary &amp; Dependencies</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Review: VM Summary &amp; Consumption</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Assessment Questionnaire</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Executive Questionnaire</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Recommendation &amp; Selections</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Migration Decisions → Appendix</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Generate PDF &amp; Submit for Approval</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">CAB Approve Assessment</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Create Migration Plan</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Workload Landing Zone (Use Existing)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Move Group</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">CAB Approve Migration Plan</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Execute Migration (VMs Active)</div>
+      </div><div class="conn" style="background:#22c55e"></div>
+      <div class="stage" style="--c:#22c55e">
+        <div class="node">✓</div>
+        <div class="label">Workflow Complete</div>
+      </div></div>
+  </section>
+  </main>
+  <div class="legend">
+    <span><i class="dot" style="background:#22c55e"></i>Passed</span>
+    <span><i class="dot" style="background:#f59e0b"></i>Running</span>
+    <span><i class="dot" style="background:#ef4444"></i>Failed</span>
+    <span><i class="dot" style="background:#475569"></i>Pending</span>
+  </div>
+</body>
+</html>

@@ -1,0 +1,515 @@
+{
+  "runs": [],
+  "tests": {
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Login.feature.spec.js::Valid user can login to SSP and see welcome heading": [
+      {
+        "passed": true,
+        "duration": 14459,
+        "timestamp": "2026-06-03T05:31:45.490Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Login.feature.spec.js::Invalid credentials show error toaster": [
+      {
+        "passed": true,
+        "duration": 14019,
+        "timestamp": "2026-06-03T05:31:45.490Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Scope.feature.spec.js::Migration Preparation home page visible": [
+      {
+        "passed": true,
+        "duration": 16591,
+        "timestamp": "2026-06-03T05:53:20.452Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 16634,
+        "timestamp": "2026-06-03T05:57:53.099Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 12481,
+        "timestamp": "2026-06-03T06:01:07.638Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 13610,
+        "timestamp": "2026-06-03T06:03:56.104Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Scope.feature.spec.js::Create migration scope basic details for IP Address from config": [
+      {
+        "passed": false,
+        "duration": 35486,
+        "timestamp": "2026-06-03T05:57:53.099Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 10581,
+        "timestamp": "2026-06-03T06:01:07.638Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 32505,
+        "timestamp": "2026-06-03T06:03:56.104Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 35056,
+        "timestamp": "2026-06-03T06:23:16.203Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 87662,
+        "timestamp": "2026-06-03T06:27:27.065Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 59407,
+        "timestamp": "2026-06-03T06:28:34.258Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 782578,
+        "timestamp": "2026-06-03T06:42:46.761Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 732196,
+        "timestamp": "2026-06-03T06:58:45.391Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 642754,
+        "timestamp": "2026-06-03T07:10:28.151Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 229144,
+        "timestamp": "2026-06-03T07:14:27.503Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_HostBasedDiscovery.feature.spec.js::Create IP scope and run host-based discovery": [
+      {
+        "passed": false,
+        "duration": 53741,
+        "timestamp": "2026-06-03T08:20:52.271Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 51711,
+        "timestamp": "2026-06-07T03:34:11.651Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 66672,
+        "timestamp": "2026-06-07T03:36:55.202Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 59260,
+        "timestamp": "2026-06-07T03:38:51.686Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 91991,
+        "timestamp": "2026-06-08T02:48:39.074Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 528888,
+        "timestamp": "2026-06-08T02:58:48.450Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 280139,
+        "timestamp": "2026-06-08T04:10:51.642Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 68752,
+        "timestamp": "2026-06-08T05:43:58.568Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 10971,
+        "timestamp": "2026-06-08T05:49:24.183Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 500085,
+        "timestamp": "2026-06-09T04:10:02.548Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_FileBasedDiscovery.feature.spec.js::Create file inventory scope and run file-based discovery": [
+      {
+        "passed": false,
+        "duration": 73497,
+        "timestamp": "2026-06-03T07:39:50.504Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 55011,
+        "timestamp": "2026-06-03T08:22:06.864Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 55750,
+        "timestamp": "2026-06-03T08:25:30.384Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 70104,
+        "timestamp": "2026-06-03T08:28:45.420Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 69243,
+        "timestamp": "2026-06-03T08:32:50.627Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 52139,
+        "timestamp": "2026-06-07T03:17:09.605Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 63166,
+        "timestamp": "2026-06-08T11:23:48.813Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Assessment.feature.spec.js::Create and complete an online assessment in SSP": [
+      {
+        "passed": false,
+        "duration": 183496,
+        "timestamp": "2026-06-08T06:54:19.058Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 194667,
+        "timestamp": "2026-06-08T06:58:52.172Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 210617,
+        "timestamp": "2026-06-08T08:58:33.135Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 222383,
+        "timestamp": "2026-06-08T09:21:30.660Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 366473,
+        "timestamp": "2026-06-08T09:44:16.208Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 228675,
+        "timestamp": "2026-06-09T05:02:41.073Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 204058,
+        "timestamp": "2026-06-09T05:07:31.060Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 93390,
+        "timestamp": "2026-06-09T06:35:32.606Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 532286,
+        "timestamp": "2026-06-10T05:23:16.093Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 617422,
+        "timestamp": "2026-06-16T08:54:21.098Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ],
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js::Run Host Discovery, File Discovery, and Complete Assessment Flow": [
+      {
+        "passed": false,
+        "duration": 285411,
+        "timestamp": "2026-06-18T09:02:59.020Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 284660,
+        "timestamp": "2026-06-18T09:16:06.870Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 279128,
+        "timestamp": "2026-06-18T10:36:02.983Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 925693,
+        "timestamp": "2026-06-18T12:46:39.019Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 929326,
+        "timestamp": "2026-06-18T13:12:18.392Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 1158915,
+        "timestamp": "2026-06-18T13:33:23.308Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 1032554,
+        "timestamp": "2026-06-19T09:07:14.802Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 47632,
+        "timestamp": "2026-06-19T12:39:20.757Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 1068374,
+        "timestamp": "2026-06-22T10:35:28.839Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": true,
+        "duration": 1551702,
+        "timestamp": "2026-06-22T15:12:00.682Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ]
+  },
+  "summaries": [
+    {
+      "runId": "run-1781773081566",
+      "timestamp": "2026-06-18T08:58:01.566Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 297453,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781773868021",
+      "timestamp": "2026-06-18T09:11:08.021Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 298847,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781778663433",
+      "timestamp": "2026-06-18T10:31:03.433Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 299548,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781785867341",
+      "timestamp": "2026-06-18T12:31:07.341Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 931675,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781787404168",
+      "timestamp": "2026-06-18T12:56:44.168Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 934223,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781788438761",
+      "timestamp": "2026-06-18T13:13:58.761Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 1164544,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781858983407",
+      "timestamp": "2026-06-19T08:49:43.407Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 1051390,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1781872702441",
+      "timestamp": "2026-06-19T12:38:22.441Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 58316,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782123411776",
+      "timestamp": "2026-06-22T10:16:51.776Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 1117050,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782139563461",
+      "timestamp": "2026-06-22T14:46:03.461Z",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 1557218,
+      "passRate": 100
+    }
+  ],
+  "runFiles": {}
+}

@@ -1,0 +1,5 @@
+{
+  "admin":   { "password": "admin123",   "role": "admin"  },
+  "vedanth": { "password": "vedanth123", "role": "runner" },
+  "viewer":  { "password": "viewer123",  "role": "viewer" }
+}

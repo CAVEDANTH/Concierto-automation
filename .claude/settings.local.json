@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /d/Devops/concierto-migrate-tests)",
+      "Bash(ls migrate/.features-gen/features/SSP/)",
+      "Bash(ls features/SSP/)",
+      "Bash(ls steps/)"
+    ]
+  }
+}

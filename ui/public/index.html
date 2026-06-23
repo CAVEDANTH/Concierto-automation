@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Concierto Migrate — Control Panel</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0b1220; --card:#101a2e; --card2:#0d1626; --border:#1e293b;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#6366f1;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1e293b,#0b1220 60%);color:var(--text);min-height:100vh}
+  /* ── Navbar ── */
+  header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:12px 22px;background:rgba(11,18,32,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:11px;white-space:nowrap}
+  .brand .logo{width:38px;height:38px;flex:0 0 auto}
+  .brand .name{font-size:17px;font-weight:700;letter-spacing:.2px}
+  .brand .name b{color:var(--accent)}
+  .brand .name small{display:block;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+  nav{display:flex;gap:6px;margin-left:14px}
+  nav button{background:transparent;border:0;color:var(--muted);font-size:13.5px;font-weight:600;padding:9px 15px;border-radius:9px;cursor:pointer;transition:.15s}
+  nav button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  nav button.active{color:#fff;background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(99,102,241,.16));box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
+  .actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:rgba(255,255,255,.06);color:var(--text)}
+  .btn.ghost:hover{background:rgba(255,255,255,.12)}
+  .btn.start{background:linear-gradient(90deg,#22c55e,#16a34a);color:#06210f}
+  .btn.start:hover{filter:brightness(1.08)}
+  .btn.stop{background:linear-gradient(90deg,#ef4444,#f97316);color:#2a0a0a}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  /* ── Layout ── */
+  main{max-width:1100px;margin:0 auto;padding:26px 22px 140px}
+  .panel{display:none;animation:fade .25s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(0,0,0,.32)}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card .hint{margin:0 0 18px;font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 20px}
+  .grid.one{grid-template-columns:1fr}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:12px;font-weight:600;color:var(--muted)}
+  .field input,.field select{background:#0a1322;border:1px solid var(--border);border-radius:9px;color:var(--text);padding:10px 12px;font-size:13.5px;outline:none;transition:.15s;width:100%}
+  .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+  .field.pw{position:relative}
+  .field.pw button{position:absolute;right:8px;bottom:7px;background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:11px;font-weight:700;padding:4px 6px}
+  .section-title{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin:0 0 14px}
+  /* VMs */
+  .vm-row{display:grid;grid-template-columns:140px 1fr 1fr 40px;gap:12px;align-items:end;margin-bottom:10px}
+  .vm-row .del{background:rgba(239,68,68,.12);color:#fca5a5;border:0;border-radius:9px;height:40px;cursor:pointer;font-size:16px}
+  .vm-row .del:hover{background:rgba(239,68,68,.25)}
+  .add-vm{margin-top:6px;background:rgba(56,189,248,.12);color:var(--accent);border:1px dashed rgba(56,189,248,.4);border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:13px}
+  .add-vm:hover{background:rgba(56,189,248,.2)}
+  /* Pipeline */
+  #pipeFrame{width:100%;height:calc(100vh - 230px);border:1px solid var(--border);border-radius:16px;background:#0b1220}
+  .pipe-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  @keyframes blink{50%{opacity:.45}}
+  /* Toast */
+  #toast{position:fixed;top:70px;right:22px;z-index:50;display:flex;flex-direction:column;gap:8px}
+  .toast{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:fade .2s}
+  .toast.ok{border-left-color:var(--green)} .toast.err{border-left-color:var(--red)}
+  /* user chip */
+  .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px}
+  .chip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--green)}
+  /* audit table */
+  table.audit{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.audit th{text-align:left;padding:12px 14px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card)}
+  table.audit td{padding:11px 14px;border-bottom:1px solid rgba(30,41,59,.6);vertical-align:top}
+  table.audit td.reason{color:#fca5a5;max-width:320px}
+  table.audit code{color:var(--accent);font-size:12px}
+  .st{font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+  .st.running{background:rgba(245,158,11,.16);color:var(--amber)} .st.passed{background:rgba(34,197,94,.16);color:var(--green)} .st.failed{background:rgba(239,68,68,.16);color:var(--red)}
+  /* login overlay */
+  .overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:radial-gradient(1200px 600px at 20% -10%,#1e293b,#070d18 60%)}
+  .login-card{display:flex;flex-direction:column;gap:14px;width:330px;background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:18px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+  .login-card h2{margin:0;font-size:18px} .login-card .hint{margin:-6px 0 6px}
+  .login-card .field{text-align:left}
+  .login-err{color:#fca5a5;font-size:12.5px;min-height:16px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img class="logo" src="/download.jpg" alt="Concierto logo" />    
+      <div class="name">Concierto <b>Migrate</b><small>Control Panel</small></div>
+    </div>
+    <nav id="tabs">
+      <button data-tab="assessment" class="active">Assessment</button>
+      <button data-tab="prep">Migration Prep</button>
+      <button data-tab="env">Environment</button>
+      <button data-tab="pipeline">Sanity Pipeline</button>
+      <button data-tab="audit">Audit</button>
+    </nav>
+    <div class="actions">
+      <span class="chip" id="userChip" style="display:none"></span>
+      <button class="btn ghost" id="saveBtn">💾 Save</button>
+      <button class="btn start" id="startBtn">▶ Start E2E</button>
+      <button class="btn stop" id="stopBtn" style="display:none">■ Stop</button>
+      <button class="btn ghost" id="logoutBtn" style="display:none">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ASSESSMENT -->
+    <section class="panel active" id="panel-assessment">
+      <div class="card">
+        <h2>Assessment</h2>
+        <p class="hint">Maps to <code>data/ssp/assessment.json</code> (create + review + landing zone).</p>
+        <div class="grid">
+          <div class="field"><label>Owner Name</label><input id="a_ownerName"></div>
+          <div class="field"><label>Business Function</label><input id="a_businessFunction"></div>
+          <div class="field"><label>Application Name</label><input id="a_applicationName"></div>
+          <div class="field"><label>Environment Name</label><input id="a_environmentName"></div>
+          <div class="field"><label>Region</label><input id="a_region"></div>
+          <div class="field"><label>Instance Type</label><input id="a_instanceType"></div>
+          <div class="field"><label>Landing Zone Name</label><input id="a_landingZoneName"></div>
+          <div class="field"><label>Template Name</label><input id="a_templateName"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Application Metadata — File-Based Discovery CSV</h2>
+        <p class="hint">Applied to every server row in <code>uploads/FileBasedDiscovery/CA_Auto.csv</code> (regenerated after host discovery). Owner, Environment, App Name &amp; Business Function come from the fields above.</p>
+        <div class="grid">
+          <div class="field"><label>Location</label><input id="a_location"></div>
+          <div class="field"><label>App Functionality</label><input id="a_appFunctionality"></div>
+          <div class="field"><label>App ID</label><input id="a_appId"></div>
+          <div class="field"><label>App Group</label><input id="a_appGroup"></div>
+          <div class="field"><label>App Criticality</label><input id="a_appCriticality"></div>
+          <div class="field"><label>Datacenter</label><input id="a_datacenter"></div>
+          <div class="field"><label>Business Unit</label><input id="a_businessUnit"></div>
+          <div class="field"><label>Business Service</label><input id="a_businessService"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIGRATION PREP -->
+    <section class="panel" id="panel-prep">
+      <div class="card">
+        <h2 class="section-title" style="margin-bottom:4px">IP Scope — Basic Details</h2>
+        <p class="hint"><code>basicDetails.ipAddress</code></p>
+        <div class="grid">
+          <div class="field"><label>Scope Name Prefix</label><input id="p_scopeNamePrefix"></div>
+          <div class="field"><label>Migration Lead Name</label><input id="p_migrationLeadName"></div>
+          <div class="field"><label>Migration Lead Email</label><input id="p_migrationLeadEmail"></div>
+          <div class="field"><label>Description</label><input id="p_description"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Source &amp; Target Environment</h2>
+        <div class="grid">
+          <div class="field"><label>Target Environment</label>
+            <select id="p_targetEnvironment"><option>AWS</option><option>Azure</option></select></div>
+          <div class="field"><label>Account Name</label><input id="p_accountName"></div>
+          <div class="field"><label>Target AWS Region</label><input id="p_targetAwsRegion"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">New Replication Server</h2>
+        <div class="grid">
+          <div class="field"><label>IP Address</label><input id="p_replIpAddress"></div>
+          <div class="field"><label>Username</label><input id="p_replUsername"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Credentials</h2>
+        <div class="grid">
+          <div class="field"><label>Windows Credential Name</label><input id="p_windowsCredentialName"></div>
+          <div class="field"><label>Linux Credential Name</label><input id="p_linuxCredentialName"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Source VMs</h2>
+        <p class="hint">Each VM: OS type + private IP. Add as many as you need.</p>
+        <div id="vmList"></div>
+        <button class="add-vm" id="addVm">＋ Add VM</button>
+      </div>
+    </section>
+
+    <!-- ENVIRONMENT -->
+    <section class="panel" id="panel-env">
+      <div class="card">
+        <h2>Environment</h2>
+        <p class="hint">Maps to root <code>.env.ssp</code>. Stored locally; never commit real credentials.</p>
+        <div class="grid">
+          <div class="field"><label>URL (BASE_URL)</label><input id="e_BASE_URL"></div>
+          <div class="field"><label>Tenant (TENANT_NAME)</label><input id="e_TENANT_NAME"></div>
+          <div class="field"><label>Username (STANDARD_USERNAME)</label><input id="e_STANDARD_USERNAME"></div>
+          <div class="field pw"><label>Password (STANDARD_PASSWORD)</label><input id="e_STANDARD_PASSWORD" type="password"><button data-for="e_STANDARD_PASSWORD">show</button></div>
+          <div class="field"><label>CAB Approver Username</label><input id="e_CAB_APPROVER_USERNAME"></div>
+          <div class="field pw"><label>CAB Approver Password</label><input id="e_CAB_APPROVER_PASSWORD" type="password"><button data-for="e_CAB_APPROVER_PASSWORD">show</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="panel" id="panel-pipeline">
+      <div class="pipe-bar">
+        <button class="btn ghost" id="reloadPipe">⟳ Refresh</button>
+        <button class="btn ghost" id="downloadPdf">⬇ Download PDF Report</button>
+        <span class="hint" style="margin:0">Live sanity pipeline — auto-refreshes while a run is in progress. PDF is generated when the run finishes.</span>
+      </div>
+      <iframe id="pipeFrame" src="/pipeline"></iframe>
+    </section>
+
+    <!-- AUDIT -->
+    <section class="panel" id="panel-audit">
+      <div class="pipe-bar">
+        <button class="btn ghost" id="reloadAudit">⟳ Refresh</button>
+        <span class="hint" id="auditScope" style="margin:0"></span>
+      </div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table class="audit">
+          <thead><tr>
+            <th>Run ID</th><th>User</th><th>Started</th><th>Duration</th><th>Status</th><th>Failed Step</th><th>Reason</th>
+          </tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- LOGIN -->
+  <div class="overlay" id="loginOverlay">
+    <form class="login-card" id="loginForm">
+      <img src="/download.jpg" alt="Concierto" style="height:46px;object-fit:contain;border-radius:8px;align-self:center" />
+      <h2>Sign in</h2>
+      <p class="hint">Concierto Migrate — Control Panel</p>
+      <div class="field"><label>Username</label><input id="li_user" autocomplete="username" /></div>
+      <div class="field"><label>Password</label><input id="li_pass" type="password" autocomplete="current-password" /></div>
+      <div class="login-err" id="loginErr"></div>
+      <button class="btn start" type="submit" style="width:100%;justify-content:center">Sign in</button>
+    </form>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+
+// ── Tabs ──
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  $('panel-' + b.dataset.tab).classList.add('active');
+  if (b.dataset.tab === 'pipeline') reloadPipe();
+  if (b.dataset.tab === 'audit') loadAudit();
+});
+$('reloadPipe').onclick = reloadPipe;
+$('reloadAudit').onclick = loadAudit;
+$('downloadPdf').onclick = async () => {
+  const r = await fetch('/api/report');
+  if (!r.ok) { toast('No report yet — run the E2E first', 'err'); return; }
+  const blob = await r.blob(); const u = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = u; a.download = 'concierto-e2e-report.pdf'; a.click();
+  URL.revokeObjectURL(u);
+};
+function reloadPipe(){ $('pipeFrame').src = '/pipeline?t=' + Date.now(); }
+
+// ── Password toggles ──
+document.querySelectorAll('.field.pw button').forEach(btn => btn.onclick = () => {
+  const inp = $(btn.dataset.for);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? 'show' : 'hide';
+});
+
+// ── VM rows ──
+function addVmRow(vm = {osType:'Windows', privateIpAddress:''}) {
+  const row = document.createElement('div');
+  row.className = 'vm-row';
+  row.innerHTML = `
+    <div class="field"><label>OS Type</label>
+      <select class="vm-os"><option ${vm.osType==='Windows'?'selected':''}>Windows</option><option ${vm.osType==='Linux'?'selected':''}>Linux</option></select></div>
+    <div class="field"><label>Private IP Address</label><input class="vm-ip" value="${(vm.privateIpAddress||'').replace(/"/g,'&quot;')}" placeholder="10.20.17.xx"></div>
+    <div class="field"><label>Instance Type (target)</label><input class="vm-it" value="${(vm.instanceType||'').replace(/"/g,'&quot;')}" placeholder="t3a.medium"></div>
+    <button class="del" title="Remove">✕</button>`;
+  row.querySelector('.del').onclick = () => row.remove();
+  $('vmList').appendChild(row);
+}
+$('addVm').onclick = () => addVmRow();
+
+// ── Load / fill ──
+async function load() {
+  state = await (await fetch('/api/config')).json();
+  const A = state.assessment, P = state.prep, E = state.env;
+  $('a_ownerName').value=A.ownerName; $('a_businessFunction').value=A.businessFunction;
+  $('a_applicationName').value=A.applicationName; $('a_environmentName').value=A.environmentName;
+  $('a_region').value=A.region; $('a_instanceType').value=A.instanceType;
+  $('a_landingZoneName').value=A.landingZoneName; $('a_templateName').value=A.templateName;
+  $('a_location').value=A.location||''; $('a_appFunctionality').value=A.appFunctionality||'';
+  $('a_appId').value=A.appId||''; $('a_appGroup').value=A.appGroup||'';
+  $('a_appCriticality').value=A.appCriticality||''; $('a_datacenter').value=A.datacenter||'';
+  $('a_businessUnit').value=A.businessUnit||''; $('a_businessService').value=A.businessService||'';
+  $('p_scopeNamePrefix').value=P.scopeNamePrefix; $('p_migrationLeadName').value=P.migrationLeadName;
+  $('p_migrationLeadEmail').value=P.migrationLeadEmail; $('p_description').value=P.description;
+  $('p_targetEnvironment').value=P.targetEnvironment; $('p_accountName').value=P.accountName;
+  $('p_targetAwsRegion').value=P.targetAwsRegion; $('p_replIpAddress').value=P.replIpAddress;
+  $('p_replUsername').value=P.replUsername; $('p_windowsCredentialName').value=P.windowsCredentialName;
+  $('p_linuxCredentialName').value=P.linuxCredentialName;
+  $('vmList').innerHTML=''; (P.vms.length?P.vms:[{osType:'Windows',privateIpAddress:''}]).forEach(addVmRow);
+  Object.keys(E).forEach(k => { const el=$('e_'+k); if(el) el.value=E[k]; });
+}
+
+function collect() {
+  const vms = [...document.querySelectorAll('.vm-row')].map(r => ({
+    osType: r.querySelector('.vm-os').value,
+    privateIpAddress: r.querySelector('.vm-ip').value.trim(),
+    instanceType: r.querySelector('.vm-it').value.trim()
+  })).filter(v => v.privateIpAddress);
+  return {
+    assessment: {
+      ownerName:$('a_ownerName').value, businessFunction:$('a_businessFunction').value,
+      applicationName:$('a_applicationName').value, environmentName:$('a_environmentName').value,
+      region:$('a_region').value, instanceType:$('a_instanceType').value,
+      landingZoneName:$('a_landingZoneName').value, templateName:$('a_templateName').value,
+      location:$('a_location').value, appFunctionality:$('a_appFunctionality').value,
+      appId:$('a_appId').value, appGroup:$('a_appGroup').value, appCriticality:$('a_appCriticality').value,
+      datacenter:$('a_datacenter').value, businessUnit:$('a_businessUnit').value, businessService:$('a_businessService').value },
+    prep: {
+      scopeNamePrefix:$('p_scopeNamePrefix').value, migrationLeadName:$('p_migrationLeadName').value,
+      migrationLeadEmail:$('p_migrationLeadEmail').value, description:$('p_description').value,
+      targetEnvironment:$('p_targetEnvironment').value, accountName:$('p_accountName').value,
+      targetAwsRegion:$('p_targetAwsRegion').value, replIpAddress:$('p_replIpAddress').value,
+      replUsername:$('p_replUsername').value, windowsCredentialName:$('p_windowsCredentialName').value,
+      linuxCredentialName:$('p_linuxCredentialName').value, vms },
+    env: {
+      BASE_URL:$('e_BASE_URL').value, TENANT_NAME:$('e_TENANT_NAME').value, STANDARD_USERNAME:$('e_STANDARD_USERNAME').value,
+      STANDARD_PASSWORD:$('e_STANDARD_PASSWORD').value, CAB_APPROVER_USERNAME:$('e_CAB_APPROVER_USERNAME').value,
+      CAB_APPROVER_PASSWORD:$('e_CAB_APPROVER_PASSWORD').value }
+  };
+}
+
+function toast(msg, kind='') { const t=document.createElement('div'); t.className='toast '+kind; t.textContent=msg; $('toast').appendChild(t); setTimeout(()=>t.remove(),3200); }
+
+$('saveBtn').onclick = async () => {
+  const r = await fetch('/api/save', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(collect())});
+  toast(r.ok ? 'Configuration saved' : 'Save failed', r.ok ? 'ok' : 'err');
+};
+
+$('startBtn').onclick = async () => {
+  const r = await (await fetch('/api/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({config:collect()})})).json();
+  if (r.alreadyRunning) toast('A run is already in progress', 'err');
+  else { toast('Saved & started E2E run', 'ok'); document.querySelector('#tabs button[data-tab="pipeline"]').click(); }
+};
+$('stopBtn').onclick = () => fetch('/api/stop', {method:'POST'});
+
+// ── Run status (drives Start/Stop toggle + refreshes pipeline & audit) ──
+function setStatus(s){
+  const running = s==='running';
+  const canRun = CURRENT && (CURRENT.role==='admin' || CURRENT.role==='runner');
+  $('startBtn').style.display = (running || !canRun) ? 'none' : 'inline-flex';
+  $('stopBtn').style.display = (running && canRun) ? 'inline-flex' : 'none';
+  if (s==='running') { reloadPipe(); loadAudit(); }
+  if (s==='passed' || s==='failed') { reloadPipe(); loadAudit(); }
+}
+
+// ── Auth / RBAC ──
+let CURRENT = null;
+function applyRole(){
+  const role = CURRENT.role;
+  const chip = $('userChip'); chip.style.display='inline-flex'; chip.textContent = `${CURRENT.user} · ${role}`;
+  $('logoutBtn').style.display='inline-flex';
+  const canRun = role==='admin' || role==='runner';
+  $('startBtn').style.display = canRun ? 'inline-flex':'none';
+  $('saveBtn').style.display = canRun ? 'inline-flex':'none';
+}
+$('loginForm').onsubmit = async (e)=>{
+  e.preventDefault();
+  const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('li_user').value,password:$('li_pass').value})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ $('loginErr').textContent = j.error || 'Login failed'; return; }
+  CURRENT = {user:j.user, role:j.role}; $('loginOverlay').style.display='none'; applyRole(); load(); connect(); loadAudit();
+};
+$('logoutBtn').onclick = async ()=>{ await fetch('/api/logout',{method:'POST'}); location.reload(); };
+
+function escapeHtml(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+async function loadAudit(){
+  const r = await fetch('/api/audit'); if(!r.ok) return;
+  const {role, entries} = await r.json();
+  $('auditScope').textContent = role==='runner' ? 'Showing your runs only' : "Showing all users' runs";
+  const fmt=(s)=> s ? new Date(s).toLocaleString() : '—';
+  const dur=(ms)=> ms ? (ms>=60000 ? Math.round(ms/60000)+'m '+Math.round((ms%60000)/1000)+'s' : Math.round(ms/1000)+'s') : '—';
+  $('auditBody').innerHTML = entries.length ? entries.map(e=>`<tr>
+    <td><code>${e.runId}</code></td><td>${escapeHtml(e.user)}</td><td>${fmt(e.startedAt)}</td><td>${dur(e.durationMs)}</td>
+    <td><span class="st ${e.status}">${e.status}</span></td>
+    <td>${e.failedStep?escapeHtml(e.failedStep):'—'}</td>
+    <td class="reason">${e.errorMessage?escapeHtml(e.errorMessage):'—'}</td></tr>`).join('')
+    : '<tr><td colspan="7" style="padding:18px;color:var(--muted)">No runs recorded yet.</td></tr>';
+}
+
+// ── SSE stream ──
+function connect(){
+  const es = new EventSource('/api/stream');
+  es.addEventListener('status', e => setStatus(JSON.parse(e.data).status));
+  es.addEventListener('report', () => toast('📄 PDF report ready — Download in the Sanity Pipeline tab', 'ok'));
+  es.onerror = () => {}; // auto-reconnects
+}
+
+async function boot(){
+  const r = await fetch('/api/me');
+  if(!r.ok){ $('loginOverlay').style.display='flex'; return; }
+  CURRENT = await r.json();
+  applyRole(); load(); connect(); loadAudit();
+}
+boot();
+</script>
+</body>
+</html>

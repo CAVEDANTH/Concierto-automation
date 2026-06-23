@@ -1,0 +1,51 @@
+{
+  "namePrefix": "OnlineAssessment",
+  "assessmentType": "Application Assessment",
+  "offlineAssessment": "No",
+  "create": {
+    "scopeName": "FS_0610103001",
+    "ownerName": "Concierto",
+    "businessFunction": "final",
+    "statusRefreshIntervalMs": 15000,
+    "applicationName": "final"
+  },
+  "review": {
+    "applicationName": "final",
+    "environmentName": "prod",
+    "cloud": {
+      "provider": "Amazon Web Services",
+      "region": "us-east-1",
+      "instanceType": "t3a.medium",
+      "reservedInstance": true,
+      "reservedInstanceOption": "No Upfront",
+      "threeYearPlan": true,
+      "includeEbs": true
+    },
+    "approverName": "CA Cab"
+  },
+  "timeouts": {
+    "statusCompletionMaxMs": 300000,
+    "submitEmailActiveWaitMs": 5000
+  },
+  "landingZone": {
+    "landingZoneName": "LZN_CA_AWS_LandingZone",
+    "templateName": "TMP_CA_AWS_Template"
+  },
+  "csvMetadata": {
+    "location": "BLR",
+    "appFunctionality": "App Server",
+    "appId": "APP-101",
+    "appGroup": "int_nprod",
+    "appCriticality": "High",
+    "datacenter": "Bangalore",
+    "businessUnit": "IT",
+    "businessService": "Engineering"
+  },
+  "moveGroup": {
+    "stagingServerName": "PS_CA_czczcsacsa",
+    "diskType": "General Purpose SSD (gp3)",
+    "windowsLicenseTypeLevel1": "Default",
+    "windowsLicenseTypeLevel2": "Windows Server License Included with SQL Server (any edition) BYOL",
+    "windowsLicenseTypeLevel3": "Software Assurance - Yes"
+  }
+}

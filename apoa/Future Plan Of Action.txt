@@ -1,0 +1,10 @@
+1. We will have to automate the .csv file generation for app to vm mapping based on the IP's given in the hostBasedDiscovery(component Details)
+2. add Three different modules in the UI ( hostBasedDiscovery, fileBasedDiscovery and e2e Migrations)
+3. deploy it in a container so whenever multiple user's are running it, it spins up the container for that particular execution time with run id and once the Run is completed the container is decommisioned by itself.
+
+Cons right now ( if only UI is given to the end users )
+1. Only one can run the tests at a time.
+2. Does not support multiple instances and env in the assessment phase.
+3. There is no audit logs generated. So we will not get to know which user has run the execution.
+
+

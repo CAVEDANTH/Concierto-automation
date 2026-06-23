@@ -1,0 +1,19 @@
+# Installed in the image via `npm ci`
+node_modules
+ui/node_modules
+
+# Generated / run artifacts — regenerated inside the container
+migrate/.features-gen
+reports
+playwright-report
+test-results
+
+# Secrets — credentials are injected as ENV at run time, never baked in
+.env
+.env.*
+
+# Local tooling / vcs
+.git
+.gitignore
+*.log
+ui/audit-log.json

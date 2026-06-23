@@ -1,0 +1,28 @@
+{
+  "runs": [],
+  "tests": {
+    "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js::Run Host Discovery, File Discovery, and Complete Assessment Flow": [
+      {
+        "passed": false,
+        "duration": 48855,
+        "timestamp": "2026-06-19T12:52:44.200Z",
+        "skipped": false,
+        "retry": 0
+      }
+    ]
+  },
+  "summaries": [
+    {
+      "runId": "run-1781873512150",
+      "timestamp": "2026-06-19T12:51:52.150Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 52051,
+      "passRate": 0
+    }
+  ]
+}

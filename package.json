@@ -1,0 +1,51 @@
+{
+  "name": "concierto-migrate-tests",
+  "version": "1.0.0",
+  "description": "Playwright BDD E2E test suite for the Concierto Migrate platform",
+  "scripts": {
+    "bddgen": "bddgen",
+    "test": "npm run test:migrate",
+    "test:migrate": "bddgen && playwright test --project=migrate",
+    "test:migrate:ssp": "bddgen && playwright test --project=migrate",
+    "test:migrate:headed": "bddgen && playwright test --project=migrate --headed",
+    "test:migrate:ui": "bddgen && playwright test --project=migrate --ui",
+    "test:migrate:debug": "bddgen && playwright test --project=migrate --debug",
+    "test:login": "bddgen && playwright test --project=migrate --grep @login",
+    "test:dashboard": "bddgen && playwright test --project=migrate --grep @dashboard",
+    "test:discovery": "bddgen && playwright test --project=migrate --grep \"@host|@file\"",
+    "test:assessment": "bddgen && playwright test --project=migrate --grep @assessment",
+    "test:scope": "bddgen && playwright test --project=migrate --grep \"@cloud|@file|@rvtool\"",
+    "test:e2e": "bddgen && playwright test --project=migrate --grep @e2e",
+    "auth:ssp": "ts-node scripts/ssp-auth-setup.ts",
+    "validate:ssp": "ts-node scripts/validate-ssp-selectors.ts",
+    "validate:ssp:login": "ts-node scripts/validate-ssp-selectors.ts --login",
+    "inventory:migrate": "ts-node scripts/generate-migrate-test-inventory.ts",
+    "expand": "ts-node scripts/expand-selector.ts",
+    "record": "ts-node scripts/record-multi.ts",
+    "patch:report": "ts-node scripts/patch-smart-report.ts",
+    "review": "ts-node scripts/code-review.ts",
+    "review:fast": "cross-env SKIP_BDDGEN=1 ts-node scripts/code-review.ts",
+    "report": "playwright show-report playwright-report/migrate",
+    "pipeline": "start reports/pipeline/index.html",
+    "ui": "node ui/server.js"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^0.100.1",
+    "@faker-js/faker": "^10.4.0",
+    "@google/generative-ai": "^0.24.1",
+    "@playwright/test": "^1.44.0",
+    "@types/node": "^20.0.0",
+    "ajv": "^8.20.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.0.0",
+    "playwright-smart-reporter": "^1.6.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@cucumber/cucumber": "^13.0.0",
+    "bdd": "^1.0.1",
+    "cucumber": "^6.0.7",
+    "playwright-bdd": "^9.0.0"
+  }
+}

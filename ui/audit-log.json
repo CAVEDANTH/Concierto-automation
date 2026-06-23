@@ -1,0 +1,233 @@
+[
+  {
+    "runId": "run_20260622_201537",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-22T14:45:37.352Z",
+    "endedAt": "2026-06-22T15:12:01.363Z",
+    "durationMs": 1584011,
+    "status": "passed",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260622_154603",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-22T10:16:03.211Z",
+    "endedAt": "2026-06-22T10:35:29.612Z",
+    "durationMs": 1166401,
+    "status": "failed",
+    "failedStep": "And I configure Recommendation and Selections based on config",
+    "errorMessage": "Error: expect(locator).toBeEnabled() failed"
+  },
+  {
+    "runId": "run_20260619_141924",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-19T08:49:24.898Z",
+    "endedAt": "2026-06-19T09:07:15.471Z",
+    "durationMs": 1070573,
+    "status": "failed",
+    "failedStep": "And I configure Recommendation and Selections based on config",
+    "errorMessage": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_184343",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T13:13:43.467Z",
+    "endedAt": "2026-06-18T13:33:23.842Z",
+    "durationMs": 1180375,
+    "status": "failed",
+    "failedStep": "When I create the move group from config",
+    "errorMessage": "TimeoutError: locator.waitFor: Timeout 15000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_182626",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T12:56:26.011Z",
+    "endedAt": "2026-06-18T13:12:18.752Z",
+    "durationMs": 952741,
+    "status": "failed",
+    "failedStep": "And I configure Recommendation and Selections based on config",
+    "errorMessage": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_180051",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T12:30:51.746Z",
+    "endedAt": "2026-06-18T12:46:39.482Z",
+    "durationMs": 947736,
+    "status": "failed",
+    "failedStep": "And I configure Recommendation and Selections based on config",
+    "errorMessage": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_160046",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T10:30:46.130Z",
+    "endedAt": "2026-06-18T10:36:03.425Z",
+    "durationMs": 317295,
+    "status": "failed",
+    "failedStep": "When I activate the host-based discovery",
+    "errorMessage": "Error: expect(locator).toBeVisible() failed"
+  },
+  {
+    "runId": "run_20260618_144050",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T09:10:50.623Z",
+    "endedAt": "2026-06-18T09:16:07.355Z",
+    "durationMs": 316732,
+    "status": "failed",
+    "failedStep": "When I activate the host-based discovery",
+    "errorMessage": "Error: expect(locator).toBeVisible() failed"
+  },
+  {
+    "runId": "run_20260618_142750",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T08:57:50.056Z",
+    "endedAt": "2026-06-18T09:02:59.178Z",
+    "durationMs": 309122,
+    "status": "failed",
+    "failedStep": "When I complete notify team from config",
+    "errorMessage": "Error: keyboard.press: Target page, context or browser has been closed"
+  },
+  {
+    "runId": "run_20260618_135143",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T08:21:43.598Z",
+    "endedAt": null,
+    "durationMs": null,
+    "status": "running",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260618_134942",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T08:19:42.659Z",
+    "endedAt": "2026-06-18T08:21:14.752Z",
+    "durationMs": 92093,
+    "status": "failed",
+    "failedStep": "Given I navigate to the SSP login page",
+    "errorMessage": "TimeoutError: page.goto: Timeout 60000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_134728",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T08:17:28.614Z",
+    "endedAt": "2026-06-18T08:19:10.052Z",
+    "durationMs": 101438,
+    "status": "failed",
+    "failedStep": "Given I navigate to the SSP login page",
+    "errorMessage": "TimeoutError: page.goto: Timeout 60000ms exceeded."
+  },
+  {
+    "runId": "run_20260618_132530",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T07:55:30.470Z",
+    "endedAt": "2026-06-18T08:02:33.611Z",
+    "durationMs": 423141,
+    "status": "failed",
+    "failedStep": "When I complete VM validation from config",
+    "errorMessage": "Error: page.waitForTimeout: Target page, context or browser has been closed"
+  },
+  {
+    "runId": "run_20260618_132450",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T07:54:50.214Z",
+    "endedAt": "2026-06-18T07:54:51.707Z",
+    "durationMs": 1493,
+    "status": "failed",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260618_123450",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T07:04:50.864Z",
+    "endedAt": "2026-06-18T07:04:52.022Z",
+    "durationMs": 1158,
+    "status": "failed",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260618_103346",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-18T05:03:46.146Z",
+    "endedAt": "2026-06-18T05:03:47.989Z",
+    "durationMs": 1843,
+    "status": "failed",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260617_183740",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-17T13:07:40.771Z",
+    "endedAt": "2026-06-17T13:27:54.403Z",
+    "durationMs": 1213632,
+    "status": "passed",
+    "failedStep": null,
+    "errorMessage": null
+  },
+  {
+    "runId": "run_20260617_182030",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-17T12:50:30.724Z",
+    "endedAt": "2026-06-17T13:06:48.883Z",
+    "durationMs": 978159,
+    "status": "failed",
+    "failedStep": "And I approve the assessment as CAB approver and submit email",
+    "errorMessage": "TimeoutError: locator.waitFor: Timeout 10000ms exceeded."
+  },
+  {
+    "runId": "run_20260617_173202",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-17T12:02:02.485Z",
+    "endedAt": "2026-06-17T12:22:30.326Z",
+    "durationMs": 1227841,
+    "status": "failed",
+    "failedStep": "When I create the move group from config",
+    "errorMessage": "TimeoutError: locator.waitFor: Timeout 20000ms exceeded."
+  },
+  {
+    "runId": "run_20260617_170015",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-17T11:30:15.162Z",
+    "endedAt": "2026-06-17T11:53:02.144Z",
+    "durationMs": 1366982,
+    "status": "failed",
+    "failedStep": "And I configure Recommendation and Selections based on config",
+    "errorMessage": "Error: locator.click: Target page, context or browser has been closed"
+  },
+  {
+    "runId": "run_20260617_155058",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-17T10:20:58.357Z",
+    "endedAt": null,
+    "durationMs": null,
+    "status": "running",
+    "failedStep": null,
+    "errorMessage": null
+  }
+]
