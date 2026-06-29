@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is gitignored.
+
+aws_region    = "us-east-1"
+project_name  = "concierto-migrate"
+instance_type = "t3.medium" # bump to t3.large if runs are memory-tight
+
+# REQUIRED: who can reach the UI (port 80). Use your office/VPN egress CIDR(s), never 0.0.0.0/0.
+allowed_ui_cidrs = ["203.0.113.10/32"]
+
+# Optional SSH. Leave empty and use SSM Session Manager (ssm_connect_command output) instead.
+allowed_ssh_cidrs = []
+key_name          = ""
+
+image_tag = "latest"

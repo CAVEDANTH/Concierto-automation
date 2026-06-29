@@ -30,6 +30,19 @@ const ENV_FILE = path.join(ROOT, '.env.ssp');
 const PIPELINE = path.join(ROOT, 'reports', 'pipeline', 'index.html');
 const PORT = process.env.UI_PORT || 4100;
 
+// New-replication-server SSH key upload. The uploaded PEM is always saved here, matching
+// migrationPreparation.json's newReplicationServer.sshKeyFilePath ("uploads/ssh-keys/lab_JH.txt").
+const SSH_KEYS_DIR = path.join(ROOT, 'uploads', 'ssh-keys');
+const SSH_KEY_TARGET = path.join(SSH_KEYS_DIR, 'lab_JH.txt');
+
+// Ephemeral run-container mode (single-EC2 / Docker host). When RUNNER_IMAGE is set, each
+// "Start" launches a `docker run --rm` runner container that executes headless and removes
+// itself — instead of spawning a local `playwright test` child. RUNNER_SHARED_DIR is the
+// HOST path bind-mounted into both the UI and runner containers, so the runner reads the
+// UI-saved config and writes reports back to the same place. Unset (local dev) → in-process.
+const RUNNER_IMAGE = process.env.RUNNER_IMAGE || '';
+const RUNNER_SHARED_DIR = process.env.RUNNER_SHARED_DIR || ROOT;
+
 const ENV_KEYS = ['BASE_URL', 'TENANT_NAME', 'STANDARD_USERNAME', 'STANDARD_PASSWORD', 'CAB_APPROVER_USERNAME', 'CAB_APPROVER_PASSWORD'];
 
 const USERS_FILE = path.join(__dirname, 'users.json');
@@ -222,6 +235,31 @@ function pushLog(text) {
     broadcast('log', { text: clean });
 }
 
+// Build the command for one run. In RUNNER_IMAGE mode it's an ephemeral, self-deleting
+// container (`docker run --rm`); otherwise the in-process local runner (headed unless
+// HEADLESS=1). The container reads UI-saved config and writes reports via shared volumes.
+function buildRunCommand(runId) {
+    if (RUNNER_IMAGE) {
+        // Ensure .env.ssp exists so Docker bind-mounts it as a file (not a new directory).
+        try { if (!fs.existsSync(ENV_FILE)) fs.writeFileSync(ENV_FILE, '', 'utf8'); } catch { /* best effort */ }
+        const S = RUNNER_SHARED_DIR;
+        return [
+            'docker run --rm',
+            `--name ${runId}`,
+            `-v "${S}/data:/app/data"`,
+            `-v "${S}/reports:/app/reports"`,
+            `-v "${S}/uploads:/app/uploads"`,
+            `-v "${S}/.env.ssp:/app/.env.ssp"`,
+            '-e RUN_MODE=runner -e ENV=ssp -e PROJECT=migrate -e HEADLESS=1',
+            `-e TARGET_GREP=${process.env.TARGET_GREP || '@e2e'}`,
+            RUNNER_IMAGE,
+        ].join(' ');
+    }
+    const headedFlag = process.env.HEADLESS === '1' ? '' : ' --headed';
+    return 'npx bddgen && npx cross-env PROJECT=migrate ENV=ssp npx playwright test ' +
+        '--project=migrate "migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js"' + headedFlag;
+}
+
 function startRun(user) {
     if (child) return false;
     logBuffer = [];
@@ -239,13 +277,9 @@ function startRun(user) {
     recordRunStart(currentRun);
     broadcast('status', { status: runStatus, runId, user: currentRun.user });
 
-    // bddgen first (fresh specs), then the E2E. Headed locally so you can watch the
-    // browser; headless when HEADLESS=1 (set in the container — a server has no display).
-    const headedFlag = process.env.HEADLESS === '1' ? '' : ' --headed';
-    const line =
-        'npx bddgen && npx cross-env PROJECT=migrate ENV=ssp npx playwright test ' +
-        '--project=migrate "migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js"' + headedFlag;
-
+    // In RUNNER_IMAGE mode this is an ephemeral `docker run --rm` container; otherwise the
+    // in-process local runner (headed unless HEADLESS=1). Either way output streams to SSE.
+    const line = buildRunCommand(runId);
     pushLog('▶ Starting E2E migration run...\n$ ' + line + '\n');
     child = spawn(line, { cwd: ROOT, shell: true, env: { ...process.env } });
 
@@ -269,6 +303,11 @@ function startRun(user) {
 function stopRun() {
     if (!child) return;
     pushLog('\n⏹ Stopping run...\n');
+    // In RUNNER_IMAGE mode the child is the `docker run` client — stop the container (named
+    // after the runId) so it doesn't keep running headless after we detach from it.
+    if (RUNNER_IMAGE && currentRun) {
+        try { spawn('docker', ['stop', currentRun.runId], { shell: true }); } catch { /* best effort */ }
+    }
     if (process.platform === 'win32') {
         spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { shell: true });
     } else {
@@ -463,6 +502,19 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'POST' && url === '/api/save') {
             if (!canRun) return sendJson(res, 403, { ok: false, error: 'viewer role cannot save' });
             const body = await readBody(req); saveConfig(body); return sendJson(res, 200, { ok: true });
+        }
+        if (req.method === 'POST' && url === '/api/upload-ssh-key') {
+            if (!canRun) return sendJson(res, 403, { ok: false, error: 'viewer role cannot upload files' });
+            const { dataBase64, filename } = await readBody(req);
+            if (!dataBase64) return sendJson(res, 400, { ok: false, error: 'No file data received' });
+            // Accept raw base64 or a data: URL (FileReader.readAsDataURL produces the latter).
+            const b64 = String(dataBase64).replace(/^data:[^;]*;base64,/, '');
+            const buf = Buffer.from(b64, 'base64');
+            if (!buf.length) return sendJson(res, 400, { ok: false, error: 'Uploaded file is empty' });
+            fs.mkdirSync(SSH_KEYS_DIR, { recursive: true });
+            fs.writeFileSync(SSH_KEY_TARGET, buf); // always saved/renamed to lab_JH.txt
+            console.log(`[upload] SSH key "${filename || 'unnamed'}" (${buf.length} bytes) saved → uploads/ssh-keys/lab_JH.txt`);
+            return sendJson(res, 200, { ok: true, savedAs: 'uploads/ssh-keys/lab_JH.txt', originalName: filename || null, bytes: buf.length });
         }
         if (req.method === 'POST' && url === '/api/start') {
             if (!canRun) return sendJson(res, 403, { ok: false, error: 'viewer role cannot start runs' });

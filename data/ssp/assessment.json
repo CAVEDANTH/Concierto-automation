@@ -5,12 +5,12 @@
   "create": {
     "scopeName": "FS_0610103001",
     "ownerName": "Concierto",
-    "businessFunction": "final",
+    "businessFunction": "AWS",
     "statusRefreshIntervalMs": 15000,
-    "applicationName": "final"
+    "applicationName": "AWS_Migrate"
   },
   "review": {
-    "applicationName": "final",
+    "applicationName": "AWS_Migrate",
     "environmentName": "prod",
     "cloud": {
       "provider": "Amazon Web Services",

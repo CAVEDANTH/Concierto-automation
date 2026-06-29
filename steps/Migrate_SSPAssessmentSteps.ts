@@ -363,8 +363,10 @@ When('I create the move group from config', async function (this: CustomWorld) {
     const mg = config.moveGroup;
     await moveGroupPage.createMoveGroup({
         templateName: config.landingZone!.templateName!,
-        windowsCredentialName: applyTenantScopedPrefix(prepConfig.credentials.windowsCredentialName, 'CRD'),
-        linuxCredentialName: applyTenantScopedPrefix(prepConfig.credentials.linuxCredentialName, 'CRD'),
+        // Exact credential names from config — must match the app verbatim (no tenant-prefix
+        // rewrite, which turned "CRD_TRNZ_..." into "CRD_TRIA_..." and never matched).
+        windowsCredentialName: (prepConfig.credentials.windowsCredentialName ?? '').trim(),
+        linuxCredentialName: (prepConfig.credentials.linuxCredentialName ?? '').trim(),
         stagingServerName,
         cloudInstanceType: config.review!.cloud!.instanceType!,
         diskType: mg?.diskType ?? 'General Purpose SSD (gp3)',

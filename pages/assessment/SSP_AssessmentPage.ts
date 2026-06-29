@@ -162,6 +162,18 @@ export class Migrate_SSP_AssessmentPage extends BasePage {
     }
 
     /**
+     * Scroll an element to the vertical CENTER of the viewport before opening its dropdown.
+     * The VM-Details dropdowns are fixed-position portals that open *below* their trigger, and
+     * after each region/instance pick the table re-renders and resets scroll to the top — so a
+     * trigger can end up at the bottom of (or below) the viewport, opening its panel off-screen.
+     * Centering leaves half the viewport below the trigger for the panel + filtered options.
+     */
+    private async scrollTriggerToCenter(locator: Locator): Promise<void> {
+        await locator.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' })).catch(() => {});
+        await this.page.waitForTimeout(200);
+    }
+
+    /**
      * Dismiss all visible toasters by pressing Escape multiple times.
      * Useful when multiple toasters stack up during assessment creation.
      */
@@ -600,10 +612,14 @@ export class Migrate_SSP_AssessmentPage extends BasePage {
         await dropdown.waitFor({ state: 'visible', timeout: 10000 });
         await dropdown.click();
         await this.page.waitForTimeout(400);
-        // Option list: any visible option matching appName
+        // Option list: option matching appName. The option may render below the fold of
+        // the dropdown's scrollable list, so it's attached but not yet in view — wait for
+        // it to be attached, then scroll it into view before clicking (waiting for "visible"
+        // alone times out for off-screen options; a manual scroll fixed it headed).
         const option = this.page.locator('[role="option"], li, div[class*="option"]')
             .filter({ hasText: appName }).first();
-        await option.waitFor({ state: 'visible', timeout: 8000 });
+        await option.waitFor({ state: 'attached', timeout: 8000 });
+        await option.scrollIntoViewIfNeeded();
         await option.click();
         await this.page.waitForTimeout(500);
         console.log(`[SSP_AssessmentPage] Selected application: "${appName}".`);
@@ -629,9 +645,12 @@ export class Migrate_SSP_AssessmentPage extends BasePage {
         );
         await dropdown.click();
         await this.page.waitForTimeout(400);
+        // Option may render below the fold of the dropdown's scrollable list — wait for it
+        // to be attached, then scroll into view before clicking (see selectVMSummaryApplication).
         const option = this.page.locator('[role="option"], li, div[class*="option"]')
             .filter({ hasText: envName }).first();
-        await option.waitFor({ state: 'visible', timeout: 8000 });
+        await option.waitFor({ state: 'attached', timeout: 8000 });
+        await option.scrollIntoViewIfNeeded();
         await option.click();
         await this.page.waitForTimeout(500);
         // Wait for loader to disappear after environment selection (data loading)
@@ -714,23 +733,40 @@ export class Migrate_SSP_AssessmentPage extends BasePage {
 
         for (let i = 0; i < rowCount; i++) {
             const row = tableRows.nth(i);
-            // Region is in td:nth-child(6) — custom searchable dropdown
+            // Region is in td:nth-child(6) — custom searchable dropdown.
+            // After the provider pick the table refetches recommendation data and the Region
+            // trigger flaps disabled→enabled→disabled while it loads, so a short enable check
+            // can land on a disabled stretch. Settle the network first so the refetch finishes
+            // and the trigger settles enabled, then wait with a generous timeout.
             const regionTrigger = row.locator('td:nth-child(6) button[title="Select Region"]');
             await regionTrigger.waitFor({ state: 'visible', timeout: 10000 });
-            await expect(regionTrigger).toBeEnabled({ timeout: 15000 });
+            await this.waitForVmDetailsNetworkSettled();
+            await expect(regionTrigger).toBeEnabled({ timeout: 60000 });
+            // Center the trigger (the table resets scroll to top after each pick) so the
+            // dropdown panel that opens below it stays inside the viewport.
+            await this.scrollTriggerToCenter(regionTrigger);
             await regionTrigger.click();
             await this.page.waitForTimeout(400);
 
-            // After clicking, a dropdown list appears — type to search and select the region
-            // The searchable dropdown typically has an input for filtering
-            const searchInput = this.page.locator('div.tss-dropdown input, div.tss-options input, input.tss-search').first();
-            if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+            // The dropdown is a fixed-position portal (`.select-dropdown-panel`, position:fixed)
+            // whose option list overflows below the viewport, so a far-down option like
+            // "us-east-1" cannot be scrolled into view and click times out ("outside of the
+            // viewport"). The panel has a search box (`input.tss-search-input`) — typing filters
+            // the list so the target renders at the top, inside the viewport. (Selectors verified
+            // against the trace DOM snapshot.)
+            const searchInput = this.page.locator(
+                'input.tss-search-input:visible, .select-dropdown-panel input[placeholder="Search..."]:visible'
+            ).first();
+            if (await searchInput.count()) {
                 await searchInput.fill(cloudConfig.region);
-                await this.page.waitForTimeout(300);
+                await this.page.waitForTimeout(400);
             }
-            // Click the matching option in the dropdown list
-            const regionOption = this.page.locator(`div.tss-option, li.tss-option, div.tss-dropdown-item, li`).filter({ hasText: cloudConfig.region }).first();
+            // Click the matching (now filtered-to-top) option.
+            const regionOption = this.page
+                .locator('li.select-dropdown-option, div.tss-option, li.tss-option, div.tss-dropdown-item, li')
+                .filter({ hasText: cloudConfig.region }).first();
             await regionOption.waitFor({ state: 'visible', timeout: 10000 });
+            await regionOption.scrollIntoViewIfNeeded().catch(() => {});
             await regionOption.click();
             await this.page.waitForTimeout(500);
             await this.waitForVmDetailsNetworkSettled();
@@ -754,24 +790,33 @@ export class Migrate_SSP_AssessmentPage extends BasePage {
             }
 
             // "All Instance Type" column uses title="Select Instance Type" (not Recommended Instance Type).
+            // Enabled only after region is picked; like Region, it flaps while the row refetches —
+            // settle the network first so it stays enabled, then wait with a generous timeout.
             const instanceTrigger = row.locator('td:nth-child(8) button[title="Select Instance Type"]');
-
-            await expect(instanceTrigger).toBeEnabled({ timeout: 30000 });
-
+            await this.waitForVmDetailsNetworkSettled();
+            await expect(instanceTrigger).toBeEnabled({ timeout: 60000 });
+            // Center the trigger so its (below-opening) dropdown panel stays inside the viewport.
+            await this.scrollTriggerToCenter(instanceTrigger);
             await instanceTrigger.click();
             await this.page.waitForTimeout(400);
             await this.waitForVmDetailsNetworkSettled();
 
-            // Search for the instance type in the dropdown
-            const searchInput = this.page.locator('div.tss-dropdown input, div.tss-options input, input.tss-search').first();
-            if (await searchInput.isVisible({ timeout: 8000 }).catch(() => false)) {
+            // Same fixed-portal dropdown as Region — filter via its search box so the target
+            // option renders inside the viewport (selectors verified against the trace DOM).
+            const searchInput = this.page.locator(
+                'input.tss-search-input:visible, .select-dropdown-panel input[placeholder="Search..."]:visible'
+            ).first();
+            if (await searchInput.count()) {
                 await searchInput.fill(itype);
                 await this.page.waitForTimeout(400);
                 await this.waitForVmDetailsNetworkSettled();
             }
-            // Click the matching option (options load after search / network)
-            const instanceOption = this.page.locator(`div.tss-option, li.tss-option, div.tss-dropdown-item, li`).filter({ hasText: itype }).first();
+            // Click the matching (now filtered-to-top) option.
+            const instanceOption = this.page
+                .locator('li.select-dropdown-option, div.tss-option, li.tss-option, div.tss-dropdown-item, li')
+                .filter({ hasText: itype }).first();
             await instanceOption.waitFor({ state: 'visible', timeout: 45000 });
+            await instanceOption.scrollIntoViewIfNeeded().catch(() => {});
             await instanceOption.click();
             await this.page.waitForTimeout(500);
             console.log(`[configureDetailsByApplication] Selected instance type "${itype}" for row ${i + 1}`);

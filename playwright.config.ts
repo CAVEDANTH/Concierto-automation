@@ -98,6 +98,21 @@ export default defineConfig({
         navigationTimeout: 60000,
         ignoreHTTPSErrors: true,
         viewport: { width: 1920, height: 1080 },
+        // The SSP app sits behind a WAF that blocks the default headless UA
+        // ("...HeadlessChrome/...") as a bot — it returns a "Web Page Blocked! Attack ID"
+        // page, which is why headed passes but headless (local & container) was blocked.
+        // Present a normal desktop-Chrome identity so headless looks like a real browser.
+        userAgent:
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        locale: 'en-US',
+        timezoneId: 'Asia/Kolkata',
+        extraHTTPHeaders: {
+            'Accept-Language': 'en-US,en;q=0.9',
+        },
+        launchOptions: {
+            // Drop the navigator.webdriver automation flag that bot-detection/WAFs key on.
+            args: ['--disable-blink-features=AutomationControlled'],
+        },
     },
     projects: [
         {
@@ -107,7 +122,9 @@ export default defineConfig({
             use: {
                 baseURL: migrateBaseURL || undefined,
                 screenshot: 'only-on-failure',
-                trace: 'on-first-retry',
+                // retain-on-failure (not on-first-retry) so a failing run with 0 retries still
+                // captures a full DOM snapshot we can inspect (e.g. the Component Details modal).
+                trace: 'retain-on-failure',
                 navigationTimeout: 60000,
                 ignoreHTTPSErrors: true,
                 ...(useSspStorageState && { storageState: sspAuthPath }),

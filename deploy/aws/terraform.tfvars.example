@@ -1,0 +1,35 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is gitignored (see .gitignore below).
+
+aws_region   = "us-east-1"
+project_name = "concierto-migrate"
+
+# REQUIRED: who can reach the UI. Use your office/VPN egress CIDR(s) — never 0.0.0.0/0.
+allowed_ingress_cidrs = ["203.0.113.10/32"]
+
+# Optional: ACM cert ARN (same region) to serve the UI over HTTPS. Leave "" for HTTP.
+acm_certificate_arn = ""
+
+# Image tag to deploy (push it first with scripts/push-image.ps1).
+image_tag = "latest"
+
+# Non-secret config injected as plain env vars.
+app_config = {
+  ENV              = "ssp"
+  PROJECT          = "migrate"
+  RUN_MODE         = "ui"
+  HEADLESS         = "1"
+  TARGET_GREP      = "@e2e"
+  BASE_URL         = "https://demo-ssp.cmigrate.com"
+  MIGRATE_BASE_URL = "https://demo-ssp.cmigrate.com"
+  TENANT_NAME      = "trianz"
+  TENANT_CODE      = "TRNZ"
+}
+
+# Sensitive config -> stored in Secrets Manager. You can leave these blank here and set
+# them later via the AWS console/CLI on the "<project>/app" secret instead.
+app_secrets = {
+  STANDARD_USERNAME     = ""
+  STANDARD_PASSWORD     = ""
+  CAB_APPROVER_USERNAME = ""
+  CAB_APPROVER_PASSWORD = ""
+}

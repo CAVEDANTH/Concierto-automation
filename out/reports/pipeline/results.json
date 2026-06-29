@@ -1,4 +1,44 @@
 {
-  "runId": "run_20260619_091101",
-  "startedAt": "2026-06-19T09:11:01.433Z"
+  "runId": "run_20260626_041916",
+  "startedAt": "2026-06-26T04:19:16.972Z",
+  "migrationPrep": {
+    "completed": true,
+    "scopeName": "HostScope_0626041943",
+    "replicationServer": "PS_CA_ProxyServer_0626042000",
+    "validatedServers": [
+      {
+        "ip": "10.20.17.70",
+        "osType": "Windows",
+        "status": "passed",
+        "connection": "Success"
+      },
+      {
+        "ip": "10.20.17.59",
+        "osType": "Windows",
+        "status": "passed",
+        "connection": "Success"
+      }
+    ],
+    "passed": 2,
+    "failed": 0
+  },
+  "updatedAt": "2026-06-26T04:28:18.135Z",
+  "discovery": {
+    "completed": true,
+    "count": 2,
+    "servers": [
+      {
+        "hostName": "Windows70",
+        "ip": "10.20.17.70",
+        "ciType": "ComputerSystem",
+        "osType": "Windows"
+      },
+      {
+        "hostName": "Windows59",
+        "ip": "10.20.17.59",
+        "ciType": "ComputerSystem",
+        "osType": "Windows"
+      }
+    ]
+  }
 }

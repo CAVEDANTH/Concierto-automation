@@ -213,11 +213,19 @@ When('I add Windows and Linux credentials from config', async function (this: Cu
     throw new Error('migrationPreparation.json must have credentials');
   }
 
+  // Use the credential names EXACTLY as written in migrationPreparation.json — these must match
+  // existing credentials in the app verbatim. Do NOT rewrite the tenant prefix here (the old
+  // applyTenantScopedPrefix turned e.g. "CRD_TRNZ_..." into "CRD_TRIA_..." from TENANT_NAME).
+  const windowsCredentialName = (credConfig.windowsCredentialName ?? '').trim();
+  const linuxCredentialName = (credConfig.linuxCredentialName ?? '').trim();
+  if (!windowsCredentialName || !linuxCredentialName) {
+    throw new Error(
+      'migrationPreparation.json credentials must set windowsCredentialName and linuxCredentialName (full exact names).',
+    );
+  }
   const formConfig: CredentialsConfig = {
-    windowsCredentialName: applyTenantScopedPrefix(credConfig.windowsCredentialName ?? '', 'CRD')
-      || `${getTenantScopedPrefix('CRD')}windows_basic_creds`,
-    linuxCredentialName: applyTenantScopedPrefix(credConfig.linuxCredentialName ?? '', 'CRD')
-      || `${getTenantScopedPrefix('CRD')}linux_creds`,
+    windowsCredentialName,
+    linuxCredentialName,
   };
 
   const credentialsPage = new Migrate_SSP_CredentialsPage(this.page);

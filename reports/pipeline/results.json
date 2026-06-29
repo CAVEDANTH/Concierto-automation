@@ -1,14 +1,14 @@
 {
-  "runId": "run_20260622_201537",
-  "startedAt": "2026-06-22T14:45:37.353Z",
+  "runId": "run_20260626_223709",
+  "startedAt": "2026-06-26T17:07:09.187Z",
   "migrationPrep": {
     "completed": true,
-    "scopeName": "HostScope_0622201623",
-    "replicationServer": "PS_CA_ProxyServer_0622201640",
+    "scopeName": "HostScope_0626223812",
+    "replicationServer": "PS_CA_ProxyServer_0626223837",
     "validatedServers": [
       {
-        "ip": "10.20.17.70",
-        "osType": "Windows",
+        "ip": "10.20.17.85",
+        "osType": "Linux",
         "status": "passed",
         "connection": "Success"
       },
@@ -22,60 +22,60 @@
     "passed": 2,
     "failed": 0
   },
-  "updatedAt": "2026-06-22T15:11:59.275Z",
+  "updatedAt": "2026-06-26T17:34:30.756Z",
   "discovery": {
     "completed": true,
     "count": 2,
     "servers": [
       {
-        "hostName": "Windows70",
-        "ip": "10.20.17.70",
-        "ciType": "ComputerSystem",
-        "osType": "Windows"
-      },
-      {
         "hostName": "Windows59",
         "ip": "10.20.17.59",
         "ciType": "ComputerSystem",
         "osType": "Windows"
+      },
+      {
+        "hostName": "Ubuntu85",
+        "ip": "10.20.17.85",
+        "ciType": "ComputerSystem",
+        "osType": "Linux"
       }
     ]
   },
   "assessment": {
     "completed": true,
-    "assessmentName": "OnlineAssessement_20260622150337",
-    "applicationName": "final",
+    "assessmentName": "OnlineAssessement_20260626172637",
+    "applicationName": "AWS_Migrate",
     "environmentName": "prod",
     "servers": [
       {
-        "hostName": "Windows70",
-        "ip": "10.20.17.70",
-        "instanceType": "t3a.medium"
-      },
-      {
         "hostName": "Windows59",
         "ip": "10.20.17.59",
+        "instanceType": "t3a.large"
+      },
+      {
+        "hostName": "Ubuntu85",
+        "ip": "10.20.17.85",
         "instanceType": "t3a.xlarge"
       }
     ]
   },
   "mobilize": {
     "completed": true,
-    "wavePlanId": "CM-PL-CA4233",
-    "scopeName": "FS_0622203113",
-    "assessmentName": "ASSMNT_OnlineAssessement_20260622150337",
+    "wavePlanId": "CM-PL-CA7218",
+    "scopeName": "FS_0626225407",
+    "assessmentName": "ASSMNT_OnlineAssessement_20260626172637",
     "landingZoneName": "LZN_CA_AWS_LandingZone",
     "templateName": "TMP_CA_AWS_Template",
-    "stagingServerName": "PS_CA_ProxyServer_0622201640",
+    "stagingServerName": "PS_CA_ProxyServer_0626223837",
     "moveGroupServerCount": 2
   },
   "execution": {
     "completed": true,
-    "wavePlanId": "CM-PL-CA4233",
+    "wavePlanId": "CM-PL-CA7218",
     "servers": [
       {
-        "hostName": "Windows70",
-        "ip": "10.20.17.70",
+        "hostName": "Ubuntu85",
+        "ip": "10.20.17.85",
         "status": "Active"
       },
       {

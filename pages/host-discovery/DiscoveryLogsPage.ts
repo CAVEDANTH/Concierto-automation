@@ -338,6 +338,45 @@ export class Migrate_SSP_DiscoveryLogsPage extends BasePage {
         await this.page.waitForTimeout(800);
     }
 
+    /** True when at least one table row exposes a valid IPv4 address (i.e. real data has rendered). */
+    private async hasComponentDetailRow(): Promise<boolean> {
+        const ipRe = /^\d{1,3}(\.\d{1,3}){3}$/;
+        const rows = this.page.getByRole('row');
+        const rowCount = await rows.count().catch(() => 0);
+        for (let i = 1; i < rowCount; i++) {
+            const cells = rows.nth(i).getByRole('cell');
+            if ((await cells.count().catch(() => 0)) < 4) continue;
+            const ip = (await cells.nth(3).textContent().catch(() => ''))?.trim() ?? '';
+            if (ipRe.test(ip)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The Component Details table loads lazily and renders below the fold, so a fixed
+     * wait extracts zero rows (rows aren't in the DOM yet). Wait for the network to settle,
+     * then scroll the table's scrollable container down in steps until data rows appear.
+     */
+    private async waitForComponentDetailsRows(timeoutMs = 30000): Promise<void> {
+        await this.page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            if (await this.hasComponentDetailRow()) return;
+            // Nudge the deepest scrollable container (and the window) so lazy rows render.
+            await this.page.evaluate(() => {
+                const all = Array.from(document.querySelectorAll('*')) as HTMLElement[];
+                for (let i = all.length - 1; i >= 0; i--) {
+                    const el = all[i];
+                    const tag = el.tagName.toLowerCase();
+                    if (tag === 'html' || tag === 'body') continue;
+                    if (el.scrollHeight > el.clientHeight + 5) { el.scrollBy(0, 400); }
+                }
+                window.scrollBy(0, 400);
+            }).catch(() => {});
+            await this.page.waitForTimeout(800);
+        }
+    }
+
     /**
      * Extract component details from the table rows.
      * Each row contains: CI Name | CI Type | IP Address | OS Type
@@ -352,6 +391,8 @@ export class Migrate_SSP_DiscoveryLogsPage extends BasePage {
      */
     async extractComponentDetails(): Promise<ComponentDetail[]> {
         await this.clickComponentDetails();
+        // Wait for the lazily-loaded table to render its data rows (scrolls to trigger render).
+        await this.waitForComponentDetailsRows();
 
         const rows = this.page.getByRole('row');
         const rowCount = await rows.count().catch(() => 0);

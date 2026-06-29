@@ -29,6 +29,41 @@
         "timestamp": "2026-06-19T12:38:26.761Z",
         "skipped": false,
         "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 49189,
+        "timestamp": "2026-06-25T09:35:20.666Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 59291,
+        "timestamp": "2026-06-25T10:48:19.464Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 879374,
+        "timestamp": "2026-06-25T11:04:19.551Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 895060,
+        "timestamp": "2026-06-26T04:14:25.159Z",
+        "skipped": false,
+        "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 908898,
+        "timestamp": "2026-06-26T04:34:36.852Z",
+        "skipped": false,
+        "retry": 0
       }
     ],
     "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_Assessment.feature.spec.js::Create and complete an online assessment in SSP": [
@@ -49,18 +84,6 @@
     ]
   },
   "summaries": [
-    {
-      "runId": "run-1781858463549",
-      "timestamp": "2026-06-19T08:41:03.549Z",
-      "total": 1,
-      "passed": 0,
-      "failed": 1,
-      "skipped": 0,
-      "flaky": 0,
-      "slow": 0,
-      "duration": 3470,
-      "passRate": 0
-    },
     {
       "runId": "run-1781858538909",
       "timestamp": "2026-06-19T08:42:18.909Z",
@@ -119,6 +142,66 @@
       "flaky": 0,
       "slow": 1,
       "duration": 52215,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782380068444",
+      "timestamp": "2026-06-25T09:34:28.444Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 52222,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782384438548",
+      "timestamp": "2026-06-25T10:47:18.548Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 60925,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782384579090",
+      "timestamp": "2026-06-25T10:49:39.090Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 880461,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782446366634",
+      "timestamp": "2026-06-26T03:59:26.634Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 898525,
+      "passRate": 0
+    },
+    {
+      "runId": "run-1782447564853",
+      "timestamp": "2026-06-26T04:19:24.853Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 1,
+      "duration": 911998,
       "passRate": 0
     }
   ],

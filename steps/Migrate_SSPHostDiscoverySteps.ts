@@ -36,7 +36,7 @@ import type { ActivateDiscoveryVerifyConfig } from '../pages/host-discovery/Acti
 import { Migrate_SSP_LaunchProgressPage } from '../pages/host-discovery/LaunchProgressPage';
 import type { LaunchProgressVerifyConfig } from '../pages/host-discovery/LaunchProgressPage';
 import { Migrate_SSP_DiscoveryLogsPage } from '../pages/host-discovery/DiscoveryLogsPage';
-import { getMigrationPreparationConfig, applyTenantScopedPrefix } from '../utils/envUtils';
+import { getMigrationPreparationConfig } from '../utils/envUtils';
 import { recordRunResult } from '../core/utils/runResults';
 
 // ============================================================================
@@ -233,8 +233,11 @@ When('I wait for the host-based discovery to complete', async function (this: Cu
         const verifyConfig: LaunchProgressVerifyConfig = {
             ipAddresses,
             scopeName,
-            windowsCredential: applyTenantScopedPrefix(credCfg.windowsCredentialName ?? '', 'CRD'),
-            linuxCredential: applyTenantScopedPrefix(credCfg.linuxCredentialName ?? '', 'CRD'),
+            // Use the credential names EXACTLY as written in the config (they must match the app
+            // verbatim). Do NOT rewrite the tenant prefix — applyTenantScopedPrefix turned
+            // "CRD_TRNZ_..." into "CRD_TRIA_..." (derived from TENANT_NAME), which never matches.
+            windowsCredential: (credCfg.windowsCredentialName ?? '').trim(),
+            linuxCredential: (credCfg.linuxCredentialName ?? '').trim(),
         };
         await launchPage.verifyCompletionDetails(verifyConfig);
     }

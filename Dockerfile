@@ -1,10 +1,12 @@
 # ============================================================================
-# Concierto Migrate — E2E Runner image
+# Concierto Migrate — Control Panel + E2E Runner image
 # ----------------------------------------------------------------------------
-# A single, headless, parameterized runner. Launch one container per run; for
-# load testing launch N containers, each with its own credentials + source IPs
-# + RUN_INDEX (see DOCKER.md). Credentials are passed as ENV at run time, never
-# baked into the image.
+# One image, two modes (see DOCKER.md):
+#   RUN_MODE=ui     (default) → serves the control-panel UI on :4100; users log
+#                               in and run everything from there (headless).
+#   RUN_MODE=runner           → headless single run, parameterized by ENV
+#                               (RUN_INDEX, SOURCE_VMS, creds) for load fan-out.
+# Credentials are passed as ENV at run time, never baked into the image.
 # ============================================================================
 # Official Playwright image — Chromium + all OS deps are prebaked and match this
 # Playwright version, so no apt-get / browser download at build time (proxy-safe).
@@ -16,6 +18,11 @@ WORKDIR /app
 # Install dependencies first (better layer caching)
 COPY package*.json ./
 RUN npm ci
+
+# docker CLI (static binary, no apt-get → proxy-safe) so that in RUNNER_IMAGE mode the UI
+# container can launch ephemeral `docker run --rm` runner containers via the mounted host
+# Docker socket. Unused in plain local/Fargate runs; harmless to include.
+COPY --from=docker:27-cli /usr/local/bin/docker /usr/local/bin/docker
 
 # App source (node_modules, reports, secrets are excluded via .dockerignore)
 COPY . .

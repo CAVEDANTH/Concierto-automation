@@ -164,6 +164,11 @@
         <div class="grid">
           <div class="field"><label>IP Address</label><input id="p_replIpAddress"></div>
           <div class="field"><label>Username</label><input id="p_replUsername"></div>
+          <div class="field">
+            <label>PEM Key File</label>
+            <input id="p_sshKeyFile" type="file" accept=".pem,.txt,.key,.ppk">
+            <p class="hint" id="p_sshKeyStatus">Saved to <code>uploads/ssh-keys/lab_JH.txt</code> (renamed automatically).</p>
+          </div>
         </div>
       </div>
       <div class="card">
@@ -284,6 +289,37 @@ function addVmRow(vm = {osType:'Windows', privateIpAddress:''}) {
   $('vmList').appendChild(row);
 }
 $('addVm').onclick = () => addVmRow();
+
+// ── PEM key upload (New Replication Server) ──
+// Reads the chosen file in the browser and uploads it; the server saves/renames it to
+// uploads/ssh-keys/lab_JH.txt (the path migrationPreparation.json already points at).
+$('p_sshKeyFile').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const status = $('p_sshKeyStatus');
+  status.textContent = 'Uploading ' + file.name + '…';
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const r = await (await fetch('/api/upload-ssh-key', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, dataBase64: reader.result })
+      })).json();
+      if (r.ok) {
+        status.innerHTML = '✅ ' + file.name + ' → <code>uploads/ssh-keys/lab_JH.txt</code> (' + r.bytes + ' bytes)';
+        toast('PEM key uploaded & saved as lab_JH.txt', 'ok');
+      } else {
+        status.textContent = '❌ ' + (r.error || 'Upload failed');
+        toast('Upload failed: ' + (r.error || ''), 'err');
+      }
+    } catch (err) {
+      status.textContent = '❌ ' + err;
+      toast('Upload failed', 'err');
+    }
+  };
+  reader.onerror = () => { status.textContent = '❌ Could not read file'; toast('Could not read file', 'err'); };
+  reader.readAsDataURL(file);
+};
 
 // ── Load / fill ──
 async function load() {

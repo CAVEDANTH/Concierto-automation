@@ -197,6 +197,24 @@ export class Migrate_SSP_ReplicationServerPage extends BasePage {
     await this.waitForNetworkIdle();
   }
 
+  /**
+   * Read the fixed server-name prefix the UI renders to the left of the "Enter Server Name"
+   * input (e.g. "PS_TRNZ_"). The tenant code in that prefix is the APP's — it can differ from
+   * the one derived locally from TENANT_NAME (e.g. "Trianz" → "TRIA" while the app uses "TRNZ"),
+   * which would make the stored full name not match the created server. Read the real prefix so
+   * downstream validation/source-VM steps search for the correct name.
+   * DOM: <div class="flex border ..."><div ...>PS_TRNZ_</div><input placeholder="Enter Server Name"></div>
+   */
+  async readServerNamePrefix(): Promise<string> {
+    const prefixEl = this.page.locator(
+      'xpath=//input[@placeholder="Enter Server Name"]/preceding-sibling::div[1]',
+    );
+    const text = (await prefixEl.textContent().catch(() => ''))?.trim() ?? '';
+    if (text) return text;
+    // Fallback to the locally-derived prefix if the UI segment can't be read.
+    return getTenantScopedPrefix('PS');
+  }
+
   async fillProxyIpAddress(ip: string): Promise<void> {
     await this.page.locator('input[name="proxy_ipaddress"]').fill(ip);
     await this.waitForNetworkIdle();
@@ -257,6 +275,10 @@ export class Migrate_SSP_ReplicationServerPage extends BasePage {
     await this.clickAddNew();
     await this.selectReplicationServerType(serverType);
     await this.fillServerName(nameSuffix);
+    // Capture the app's real prefix from the form (e.g. "PS_TRNZ_") while it's still open, so
+    // the returned full name matches the server the app actually creates (not a locally-derived
+    // "PS_<TENANT4>_" which can use a different tenant code).
+    const uiPrefix = await this.readServerNamePrefix();
     await this.fillProxyIpAddress(config.ipAddress);
     await this.fillUserName(config.username);
     await this.selectPrivilegeEscalation(privilege);
@@ -267,6 +289,6 @@ export class Migrate_SSP_ReplicationServerPage extends BasePage {
     await this.clickPrimarySave();
     await Promise.all([this.waitForCreateSuccessToaster(), this.waitForLoader()]);
     await this.clickPrimaryNext();
-    return `${getTenantScopedPrefix('PS')}${nameSuffix}`;
+    return `${uiPrefix}${nameSuffix}`;
   }
 }

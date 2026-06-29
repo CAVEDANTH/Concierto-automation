@@ -1,0 +1,67 @@
+#!/bin/bash
+set -euxo pipefail
+
+# ── Docker ──
+dnf install -y docker
+systemctl enable --now docker
+
+# ── Shared host dirs (bind-mounted into the UI and every runner container) ──
+mkdir -p /opt/concierto/data /opt/concierto/reports /opt/concierto/uploads
+touch /opt/concierto/.env.ssp   # must pre-exist so Docker bind-mounts it as a FILE
+
+# ── Up script: login + pull, seed config once, then run the UI container ──
+cat >/usr/local/bin/concierto-up.sh <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+REGION="${region}"
+IMAGE="${image}"
+REGISTRY="${registry}"
+
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+docker pull "$IMAGE"
+
+# Seed config + uploads from the image the first time. Without this, bind-mounting the
+# (empty) host dirs over /app/data and /app/uploads would hide the baked-in defaults.
+if [ -z "$(ls -A /opt/concierto/data 2>/dev/null || true)" ]; then
+  docker run --rm -v /opt/concierto/data:/seed --entrypoint sh "$IMAGE" -c 'cp -a /app/data/. /seed/ 2>/dev/null || true'
+fi
+if [ -z "$(ls -A /opt/concierto/uploads 2>/dev/null || true)" ]; then
+  docker run --rm -v /opt/concierto/uploads:/seed --entrypoint sh "$IMAGE" -c 'cp -a /app/uploads/. /seed/ 2>/dev/null || true'
+fi
+
+docker rm -f concierto-ui >/dev/null 2>&1 || true
+# Foreground (no -d) so systemd tracks it. RUNNER_IMAGE + the mounted docker socket let the
+# UI launch ephemeral `docker run --rm` runner containers on this same host.
+exec docker run --name concierto-ui \
+  -p 80:4100 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /opt/concierto/data:/app/data \
+  -v /opt/concierto/reports:/app/reports \
+  -v /opt/concierto/uploads:/app/uploads \
+  -v /opt/concierto/.env.ssp:/app/.env.ssp \
+  -e RUN_MODE=ui \
+  -e RUNNER_IMAGE="$IMAGE" \
+  -e RUNNER_SHARED_DIR=/opt/concierto \
+  -e UI_PORT=4100 \
+  "$IMAGE"
+SCRIPT
+chmod +x /usr/local/bin/concierto-up.sh
+
+# ── systemd service: Restart=always → keeps retrying until the image is pushed to ECR ──
+cat >/etc/systemd/system/concierto.service <<'UNIT'
+[Unit]
+Description=Concierto Migrate Control Panel
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/local/bin/concierto-up.sh
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now concierto.service

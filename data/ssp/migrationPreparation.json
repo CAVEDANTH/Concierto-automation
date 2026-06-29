@@ -68,14 +68,14 @@
     "replicationServerName": "PS_TRNZ_validationserv",
     "vms": [
       {
-        "osType": "Windows",
-        "privateIpAddress": "10.20.17.70",
-        "instanceType": "t3a.medium"
+        "osType": "Linux",
+        "privateIpAddress": "10.20.17.85",
+        "instanceType": "t3a.xlarge"
       },
       {
         "osType": "Windows",
         "privateIpAddress": "10.20.17.59",
-        "instanceType": "t3a.xlarge"
+        "instanceType": "t3a.large"
       }
     ]
   },
