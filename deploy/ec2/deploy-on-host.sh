@@ -46,7 +46,8 @@ echo "==> Building image (this pulls the Playwright base + docker CLI + npm deps
 docker build -t "$IMAGE_TAG" "$REPO_DIR"
 
 # 2) Shared host dirs — bind-mounted into the UI and every runner container.
-mkdir -p "$SHARED_DIR/data" "$SHARED_DIR/reports" "$SHARED_DIR/uploads"
+#    `runs/` holds each concurrent run's isolated config snapshot + reports.
+mkdir -p "$SHARED_DIR/data" "$SHARED_DIR/reports" "$SHARED_DIR/uploads" "$SHARED_DIR/runs"
 touch "$SHARED_DIR/.env.ssp"   # must pre-exist so Docker bind-mounts it as a FILE
 
 # 3) Seed config + uploads from the image the first time only (don't clobber later edits).
@@ -65,7 +66,7 @@ cat >/usr/local/bin/concierto-up.sh <<SCRIPT
 #!/usr/bin/env bash
 set -euo pipefail
 docker rm -f concierto-ui >/dev/null 2>&1 || true
-exec docker run --name concierto-ui -p ${HTTP_PORT}:4100 -v /var/run/docker.sock:/var/run/docker.sock -v ${SHARED_DIR}/data:/app/data -v ${SHARED_DIR}/reports:/app/reports -v ${SHARED_DIR}/uploads:/app/uploads -v ${SHARED_DIR}/.env.ssp:/app/.env.ssp -e RUN_MODE=ui -e RUNNER_IMAGE=${IMAGE_TAG} -e RUNNER_SHARED_DIR=${SHARED_DIR} -e UI_PORT=4100 ${IMAGE_TAG}
+exec docker run --name concierto-ui -p ${HTTP_PORT}:4100 -v /var/run/docker.sock:/var/run/docker.sock -v ${SHARED_DIR}/data:/app/data -v ${SHARED_DIR}/reports:/app/reports -v ${SHARED_DIR}/uploads:/app/uploads -v ${SHARED_DIR}/runs:/app/runs -v ${SHARED_DIR}/.env.ssp:/app/.env.ssp -e RUN_MODE=ui -e RUNNER_IMAGE=${IMAGE_TAG} -e RUNNER_SHARED_DIR=${SHARED_DIR} -e MAX_CONCURRENT_RUNS=3 -e UI_PORT=4100 ${IMAGE_TAG}
 SCRIPT
 chmod +x /usr/local/bin/concierto-up.sh
 

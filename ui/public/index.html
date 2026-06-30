@@ -75,6 +75,7 @@
   table.audit code{color:var(--accent);font-size:12px}
   .st{font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;text-transform:uppercase}
   .st.running{background:rgba(245,158,11,.16);color:var(--amber)} .st.passed{background:rgba(34,197,94,.16);color:var(--green)} .st.failed{background:rgba(239,68,68,.16);color:var(--red)}
+  .st.queued{background:rgba(148,163,184,.16);color:var(--muted)}
   /* login overlay */
   .overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:radial-gradient(1200px 600px at 20% -10%,#1e293b,#070d18 60%)}
   .login-card{display:flex;flex-direction:column;gap:14px;width:330px;background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--border);border-radius:18px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
@@ -100,7 +101,6 @@
       <span class="chip" id="userChip" style="display:none"></span>
       <button class="btn ghost" id="saveBtn">💾 Save</button>
       <button class="btn start" id="startBtn">▶ Start E2E</button>
-      <button class="btn stop" id="stopBtn" style="display:none">■ Stop</button>
       <button class="btn ghost" id="logoutBtn" style="display:none">Logout</button>
     </div>
   </header>
@@ -202,14 +202,23 @@
       </div>
     </section>
 
-    <!-- PIPELINE -->
+    <!-- RUNS + PIPELINE -->
     <section class="panel" id="panel-pipeline">
       <div class="pipe-bar">
-        <button class="btn ghost" id="reloadPipe">⟳ Refresh</button>
-        <button class="btn ghost" id="downloadPdf">⬇ Download PDF Report</button>
-        <span class="hint" style="margin:0">Live sanity pipeline — auto-refreshes while a run is in progress. PDF is generated when the run finishes.</span>
+        <button class="btn ghost" id="reloadRuns">⟳ Refresh</button>
+        <span class="hint" id="runsScope" style="margin:0">Concurrent runs — each Start launches its own container.</span>
       </div>
-      <iframe id="pipeFrame" src="/pipeline"></iframe>
+      <div class="card" style="padding:0;overflow:auto;margin-bottom:12px">
+        <table class="audit">
+          <thead><tr><th>Run ID</th><th>User</th><th>Status</th><th>Started</th><th>Actions</th></tr></thead>
+          <tbody id="runsBody"></tbody>
+        </table>
+      </div>
+      <div class="pipe-bar">
+        <span class="hint" id="selectedRunLabel" style="margin:0">Select a run above to watch its live pipeline.</span>
+        <button class="btn ghost" id="downloadPdf">⬇ Download PDF</button>
+      </div>
+      <iframe id="pipeFrame" src="about:blank"></iframe>
     </section>
 
     <!-- AUDIT -->
@@ -254,19 +263,53 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
   b.classList.add('active');
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   $('panel-' + b.dataset.tab).classList.add('active');
-  if (b.dataset.tab === 'pipeline') reloadPipe();
+  if (b.dataset.tab === 'pipeline') loadRuns();
   if (b.dataset.tab === 'audit') loadAudit();
 });
-$('reloadPipe').onclick = reloadPipe;
+$('reloadRuns').onclick = loadRuns;
 $('reloadAudit').onclick = loadAudit;
 $('downloadPdf').onclick = async () => {
-  const r = await fetch('/api/report');
-  if (!r.ok) { toast('No report yet — run the E2E first', 'err'); return; }
+  if (!SELECTED_RUN) { toast('Select a run first', 'err'); return; }
+  const r = await fetch('/api/report?runId=' + encodeURIComponent(SELECTED_RUN));
+  if (!r.ok) { toast('No report yet for this run', 'err'); return; }
   const blob = await r.blob(); const u = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = u; a.download = 'concierto-e2e-report.pdf'; a.click();
+  const a = document.createElement('a'); a.href = u; a.download = 'concierto-e2e-' + SELECTED_RUN + '.pdf'; a.click();
   URL.revokeObjectURL(u);
 };
-function reloadPipe(){ $('pipeFrame').src = '/pipeline?t=' + Date.now(); }
+
+// ── Runs (concurrent) ──
+let SELECTED_RUN = null;
+function selectRun(runId){
+  SELECTED_RUN = runId;
+  $('selectedRunLabel').innerHTML = 'Watching <code>' + escapeHtml(runId) + '</code> — live pipeline auto-refreshes.';
+  $('pipeFrame').src = '/pipeline?runId=' + encodeURIComponent(runId) + '&t=' + Date.now();
+}
+async function stopRunUI(runId){
+  await fetch('/api/stop', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({runId})});
+  toast('Stop requested for ' + runId); loadRuns();
+}
+async function loadRuns(){
+  const r = await fetch('/api/runs'); if(!r.ok) return;
+  const {role, max, active, queued, runs} = await r.json();
+  $('runsScope').textContent = (role==='runner'?'Your runs':'All runs') + ` · ${active}/${max} running` + (queued?` · ${queued} queued`:'');
+  const fmt=(s)=> s ? new Date(s).toLocaleTimeString() : '—';
+  const canRun = CURRENT && (CURRENT.role==='admin' || CURRENT.role==='runner');
+  $('runsBody').innerHTML = runs.length ? runs.map(run=>{
+    const sel = run.runId===SELECTED_RUN ? ' style="background:rgba(56,189,248,.08)"' : '';
+    const stoppable = canRun && (run.status==='running' || run.status==='queued');
+    return `<tr${sel}>
+      <td><code>${escapeHtml(run.runId)}</code></td>
+      <td>${escapeHtml(run.user)}</td>
+      <td><span class="st ${run.status}">${run.status}</span></td>
+      <td>${fmt(run.startedAt||run.queuedAt)}</td>
+      <td>
+        <button class="btn ghost" data-view="${escapeHtml(run.runId)}">View</button>
+        ${stoppable?`<button class="btn ghost" data-stop="${escapeHtml(run.runId)}">Stop</button>`:''}
+      </td></tr>`;
+  }).join('') : '<tr><td colspan="5" style="padding:18px;color:var(--muted)">No runs yet — click ▶ Start E2E.</td></tr>';
+  $('runsBody').querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>selectRun(b.dataset.view));
+  $('runsBody').querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>stopRunUI(b.dataset.stop));
+}
 
 // ── Password toggles ──
 document.querySelectorAll('.field.pw button').forEach(btn => btn.onclick = () => {
@@ -379,22 +422,19 @@ $('saveBtn').onclick = async () => {
   toast(r.ok ? 'Configuration saved' : 'Save failed', r.ok ? 'ok' : 'err');
 };
 
+// Start always launches a NEW run (your own config snapshot + creds). Runs above the cap queue.
 $('startBtn').onclick = async () => {
   const r = await (await fetch('/api/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({config:collect()})})).json();
-  if (r.alreadyRunning) toast('A run is already in progress', 'err');
-  else { toast('Saved & started E2E run', 'ok'); document.querySelector('#tabs button[data-tab="pipeline"]').click(); }
+  if (!r.ok) { toast(r.error || 'Could not start run', 'err'); return; }
+  document.querySelector('#tabs button[data-tab="pipeline"]').click();
+  await loadRuns();
+  selectRun(r.runId);
+  toast(r.status==='queued' && r.active>=r.max ? `Queued — ${r.active}/${r.max} running` : 'Run started', 'ok');
 };
-$('stopBtn').onclick = () => fetch('/api/stop', {method:'POST'});
 
-// ── Run status (drives Start/Stop toggle + refreshes pipeline & audit) ──
-function setStatus(s){
-  const running = s==='running';
-  const canRun = CURRENT && (CURRENT.role==='admin' || CURRENT.role==='runner');
-  $('startBtn').style.display = (running || !canRun) ? 'none' : 'inline-flex';
-  $('stopBtn').style.display = (running && canRun) ? 'inline-flex' : 'none';
-  if (s==='running') { reloadPipe(); loadAudit(); }
-  if (s==='passed' || s==='failed') { reloadPipe(); loadAudit(); }
-}
+// Poll the runs list (and audit) so statuses update live across all concurrent runs.
+let RUNS_TIMER = null;
+function startRunsPolling(){ if (RUNS_TIMER) clearInterval(RUNS_TIMER); loadRuns(); RUNS_TIMER = setInterval(loadRuns, 3000); }
 
 // ── Auth / RBAC ──
 let CURRENT = null;
@@ -411,7 +451,7 @@ $('loginForm').onsubmit = async (e)=>{
   const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('li_user').value,password:$('li_pass').value})});
   const j = await r.json().catch(()=>({}));
   if(!r.ok){ $('loginErr').textContent = j.error || 'Login failed'; return; }
-  CURRENT = {user:j.user, role:j.role}; $('loginOverlay').style.display='none'; applyRole(); load(); connect(); loadAudit();
+  CURRENT = {user:j.user, role:j.role}; $('loginOverlay').style.display='none'; applyRole(); load(); startRunsPolling(); loadAudit();
 };
 $('logoutBtn').onclick = async ()=>{ await fetch('/api/logout',{method:'POST'}); location.reload(); };
 
@@ -430,19 +470,11 @@ async function loadAudit(){
     : '<tr><td colspan="7" style="padding:18px;color:var(--muted)">No runs recorded yet.</td></tr>';
 }
 
-// ── SSE stream ──
-function connect(){
-  const es = new EventSource('/api/stream');
-  es.addEventListener('status', e => setStatus(JSON.parse(e.data).status));
-  es.addEventListener('report', () => toast('📄 PDF report ready — Download in the Sanity Pipeline tab', 'ok'));
-  es.onerror = () => {}; // auto-reconnects
-}
-
 async function boot(){
   const r = await fetch('/api/me');
   if(!r.ok){ $('loginOverlay').style.display='flex'; return; }
   CURRENT = await r.json();
-  applyRole(); load(); connect(); loadAudit();
+  applyRole(); load(); startRunsPolling(); loadAudit();
 }
 boot();
 </script>

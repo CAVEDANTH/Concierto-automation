@@ -71,6 +71,20 @@ the **Environment** tab, upload the PEM key in **Migration Prep**, and **Start E
 
 Config, reports, uploads, and the audit log persist on the box under `/opt/concierto`.
 
+### Concurrent runs
+
+Multiple people can sign in and each click **Start** — every Start launches its **own**
+ephemeral runner container with an **isolated config + credentials snapshot** (under
+`/opt/concierto/runs/<runId>/`) and its own pipeline/report. The Sanity Pipeline tab shows a
+**Runs** list; click any run to watch its live pipeline, or Stop it.
+
+- Up to `MAX_CONCURRENT_RUNS` (default **3**) run at once; extra runs **queue** and start as
+  slots free. Tune via the `-e MAX_CONCURRENT_RUNS=N` flag in the deploy script — size it to
+  the box's RAM (each headless run needs ~1.5–2 GB).
+- Because each run uses the credentials entered for *that* run, concurrent runs only work
+  cleanly when they use **different SSP accounts** (the SSP app is single-session per login).
+  Same-account parallel runs will collide on the SSP side.
+
 ---
 
 ## Option B — Terraform provisions the box

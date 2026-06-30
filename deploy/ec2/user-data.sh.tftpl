@@ -6,7 +6,8 @@ dnf install -y docker
 systemctl enable --now docker
 
 # ── Shared host dirs (bind-mounted into the UI and every runner container) ──
-mkdir -p /opt/concierto/data /opt/concierto/reports /opt/concierto/uploads
+# runs/ holds each concurrent run's isolated config snapshot + reports.
+mkdir -p /opt/concierto/data /opt/concierto/reports /opt/concierto/uploads /opt/concierto/runs
 touch /opt/concierto/.env.ssp   # must pre-exist so Docker bind-mounts it as a FILE
 
 # ── Up script: login + pull, seed config once, then run the UI container ──
@@ -38,10 +39,12 @@ exec docker run --name concierto-ui \
   -v /opt/concierto/data:/app/data \
   -v /opt/concierto/reports:/app/reports \
   -v /opt/concierto/uploads:/app/uploads \
+  -v /opt/concierto/runs:/app/runs \
   -v /opt/concierto/.env.ssp:/app/.env.ssp \
   -e RUN_MODE=ui \
   -e RUNNER_IMAGE="$IMAGE" \
   -e RUNNER_SHARED_DIR=/opt/concierto \
+  -e MAX_CONCURRENT_RUNS=3 \
   -e UI_PORT=4100 \
   "$IMAGE"
 SCRIPT

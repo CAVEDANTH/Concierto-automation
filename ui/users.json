@@ -1,5 +1,10 @@
 {
   "admin":   { "password": "admin123",   "role": "admin"  },
-  "vedanth": { "password": "vedanth123", "role": "runner" },
-  "viewer":  { "password": "viewer123",  "role": "viewer" }
+  "vedanth": { "password": "vedanth123", "role": "admin" },
+  "viewer":  { "password": "viewer123",  "role": "viewer" },
+  "runner1": { "password": "runner1@123", "role": "runner" },
+  "runner2": { "password": "runner2@123", "role": "runner" },
+  "runner3": { "password": "runner3@123", "role": "runner" },
+  "runner4": { "password": "runner4@123", "role": "runner" },
+  "runner5": { "password": "runner5@123", "role": "runner" }
 }

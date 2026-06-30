@@ -319,13 +319,6 @@
     "[migrate] migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js::Run Host Discovery, File Discovery, and Complete Assessment Flow": [
       {
         "passed": false,
-        "duration": 90190,
-        "timestamp": "2026-06-26T15:16:58.042Z",
-        "skipped": false,
-        "retry": 0
-      },
-      {
-        "passed": false,
         "duration": 149771,
         "timestamp": "2026-06-26T15:27:41.684Z",
         "skipped": false,
@@ -386,22 +379,17 @@
         "timestamp": "2026-06-26T17:34:34.376Z",
         "skipped": false,
         "retry": 0
+      },
+      {
+        "passed": false,
+        "duration": 0,
+        "timestamp": "2026-06-29T11:21:56.760Z",
+        "skipped": false,
+        "retry": 0
       }
     ]
   },
   "summaries": [
-    {
-      "runId": "run-1782486919066",
-      "timestamp": "2026-06-26T15:15:19.066Z",
-      "total": 1,
-      "passed": 0,
-      "failed": 1,
-      "skipped": 0,
-      "flaky": 0,
-      "slow": 0,
-      "duration": 98973,
-      "passRate": 0
-    },
     {
       "runId": "run-1782487498334",
       "timestamp": "2026-06-26T15:24:58.334Z",
@@ -509,6 +497,18 @@
       "slow": 1,
       "duration": 1628516,
       "passRate": 100
+    },
+    {
+      "runId": "run-1782730940707",
+      "timestamp": "2026-06-29T11:02:20.707Z",
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "flaky": 0,
+      "slow": 0,
+      "duration": 1176052,
+      "passRate": 0
     }
   ],
   "runFiles": {}

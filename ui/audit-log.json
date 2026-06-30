@@ -1,5 +1,16 @@
 [
   {
+    "runId": "run_20260629_163204",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-29T11:02:04.908Z",
+    "endedAt": "2026-06-29T11:21:57.311Z",
+    "durationMs": 1192403,
+    "status": "failed",
+    "failedStep": "When I complete VM validation from config",
+    "errorMessage": "Error: worker process exited unexpectedly (code=2147483651, signal=null)"
+  },
+  {
     "runId": "run_20260626_223709",
     "user": "admin",
     "role": "admin",

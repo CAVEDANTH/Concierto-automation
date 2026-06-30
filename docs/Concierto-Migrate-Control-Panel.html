@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Concierto Migrate — Control Panel: Architecture & Roadmap</title>
+<style>
+  :root{ --ink:#0f172a; --muted:#64748b; --sky:#0ea5e9; --orange:#F36C24; --line:#e2e8f0; --soft:#f1f5f9; --green:#16a34a; --red:#dc2626; --amber:#d97706; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{ font-family:'Segoe UI',system-ui,-apple-system,sans-serif; color:var(--ink); font-size:12px; line-height:1.55; }
+  h1,h2,h3{ line-height:1.25; }
+  h1{ font-size:26px; margin:0 0 6px; }
+  h2{ font-size:18px; color:#0b4a6f; border-bottom:2px solid var(--sky); padding-bottom:5px; margin:26px 0 12px; }
+  h3{ font-size:14px; margin:16px 0 6px; color:#0b4a6f; }
+  p{ margin:7px 0; }
+  code{ background:var(--soft); padding:1px 5px; border-radius:4px; font-size:11px; color:#b45309; }
+  ul,ol{ margin:6px 0 6px 0; padding-left:20px; }
+  li{ margin:3px 0; }
+  .muted{ color:var(--muted); }
+  table{ width:100%; border-collapse:collapse; font-size:11px; margin:10px 0; }
+  th{ background:var(--soft); text-align:left; padding:7px 9px; border:1px solid var(--line); font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:#475569; }
+  td{ padding:7px 9px; border:1px solid var(--line); vertical-align:top; }
+  pre{ background:#0b1220; color:#cbd5e1; padding:14px 16px; border-radius:10px; font-size:10.5px; line-height:1.4; overflow:auto; white-space:pre; }
+  pre .b{ color:#38bdf8; } pre .o{ color:#fb923c; } pre .g{ color:#4ade80; }
+  .tag{ display:inline-block; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; }
+  .now{ background:#e0f2fe; color:#075985; } .future{ background:#fef3c7; color:#92400e; }
+  .callout{ border-left:4px solid var(--sky); background:#f0f9ff; padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .warn{ border-left:4px solid var(--orange); background:#fff7ed; padding:10px 14px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .cover{ height:980px; display:flex; flex-direction:column; justify-content:center; }
+  .cover .bar{ height:8px; width:120px; background:var(--orange); border-radius:99px; margin-bottom:24px; }
+  .cover h1{ font-size:38px; }
+  .cover .sub{ font-size:16px; color:var(--muted); margin-top:8px; }
+  .cover .meta{ margin-top:40px; font-size:12px; color:var(--muted); }
+  .page-break{ page-break-before:always; }
+  .toc a{ color:var(--ink); text-decoration:none; }
+  .toc ol{ list-style:none; padding-left:0; }
+  .toc > ol > li{ font-weight:700; margin:8px 0 2px; }
+  .toc ol ol{ padding-left:18px; font-weight:400; }
+  .toc .n{ color:var(--sky); font-weight:800; margin-right:8px; }
+  .kpi{ display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; }
+  .kpi div{ flex:1; min-width:150px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .kpi b{ display:block; font-size:18px; color:#0b4a6f; }
+  footer{ position:fixed; bottom:0; left:0; right:0; }
+</style>
+</head>
+<body>
+
+<!-- ───────────────────────── COVER ───────────────────────── -->
+<section class="cover">
+  <div class="bar"></div>
+  <h1>Concierto <span style="color:var(--sky)">Migrate</span> — Control Panel</h1>
+  <div class="sub">Architecture, Deployment &amp; Roadmap</div>
+  <div class="sub" style="font-size:13px;margin-top:14px;">E2E test automation control panel for the Concierto SSP migration platform —
+  current design, how it is run and deployed, what it stores, its security posture, and the planned evolution to a React + database multi-platform product.</div>
+  <div class="meta">
+    Prepared for the Concierto Migrate automation initiative<br/>
+    Status: current implementation + forward plan &nbsp;·&nbsp; Document version 1.0
+  </div>
+</section>
+
+<!-- ───────────────────────── TOC ───────────────────────── -->
+<section class="page-break">
+  <h2>Table of Contents</h2>
+  <div class="toc">
+    <ol>
+      <li><span class="n">1</span><a href="#s1">Executive Summary</a></li>
+      <li><span class="n">2</span><a href="#s2">What the Control Panel Does</a></li>
+      <li><span class="n">3</span><a href="#s3">Current Architecture</a>
+        <ol>
+          <li>3.1 Component overview</li>
+          <li>3.2 Architecture diagram (current)</li>
+          <li>3.3 The run lifecycle</li>
+          <li>3.4 Concurrency: cap, queue &amp; per-run isolation</li>
+        </ol>
+      </li>
+      <li><span class="n">4</span><a href="#s4">How a User Runs It (Today)</a></li>
+      <li><span class="n">5</span><a href="#s5">How It Is Deployed (Today)</a>
+        <ol>
+          <li>5.1 Single-EC2, build-on-host model</li>
+          <li>5.2 The static egress IP &amp; SSP WAF allowlist</li>
+          <li>5.3 Instance sizing</li>
+        </ol>
+      </li>
+      <li><span class="n">6</span><a href="#s6">What It Stores Today</a></li>
+      <li><span class="n">7</span><a href="#s7">Security Posture (Today)</a></li>
+      <li><span class="n">8</span><a href="#s8">Current Technology Stack</a></li>
+      <li><span class="n">9</span><a href="#s9">Future Plans</a>
+        <ol>
+          <li>9.1 Why React is the right migration</li>
+          <li>9.2 Why a database</li>
+          <li>9.3 Register / Login &amp; real authentication</li>
+          <li>9.4 The Agentic platform — one app, two cards</li>
+        </ol>
+      </li>
+      <li><span class="n">10</span><a href="#s10">Future Architecture</a></li>
+      <li><span class="n">11</span><a href="#s11">How Runs &amp; Deployment Evolve</a></li>
+      <li><span class="n">12</span><a href="#s12">Phased Migration Plan</a></li>
+      <li><span class="n">13</span><a href="#s13">Appendix — Config &amp; Environment Reference</a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ───────────────────────── 1 ───────────────────────── -->
+<section class="page-break" id="s1">
+  <h2>1. Executive Summary</h2>
+  <p>The Concierto Migrate Control Panel is a web application that lets a team configure and run the
+  end-to-end (E2E) Playwright test suite for the Concierto <b>SSP</b> migration platform — without touching the
+  command line. Users sign in, fill in the migration configuration, and click <b>Start</b>; the system runs the
+  full migration flow in an isolated, self-deleting container and streams a live progress pipeline plus a PDF report.</p>
+
+  <div class="kpi">
+    <div><b>1 image</b>two modes — UI &amp; headless runner</div>
+    <div><b>N concurrent</b>isolated runs, capped + queued</div>
+    <div><b>1 static IP</b>egress allowlisted on the SSP WAF</div>
+    <div><b>3 roles</b>admin / runner / viewer (RBAC)</div>
+  </div>
+
+  <p>Today it runs on a single AWS EC2 instance using Docker. This document describes how it works now, how it is
+  deployed, what it stores, and its security posture — then lays out the planned evolution to a
+  <b>React + database</b> product that also automates the upcoming <b>Agentic</b> platform, all under one roof.</p>
+
+  <div class="callout"><b>Key decision recorded:</b> the upcoming Agentic platform will be added to <i>this same</i>
+  control panel as a second "project" (a card on the home screen) — not as a separate application. The run engine,
+  auth, database, reporting and deployment are platform-agnostic and shared; only the config fields, credentials,
+  test image and specs differ per platform.</div>
+</section>
+
+<!-- ───────────────────────── 2 ───────────────────────── -->
+<section id="s2">
+  <h2>2. What the Control Panel Does</h2>
+  <ul>
+    <li><b>Configuration UI</b> — edit the Assessment, Migration Preparation and Environment settings that drive the suite (mapped to <code>data/ssp/*.json</code> and <code>.env.ssp</code>).</li>
+    <li><b>Credential &amp; key handling</b> — capture SSP login credentials and upload the PEM key used by the replication server.</li>
+    <li><b>Run orchestration</b> — launch the E2E migration flow on demand; each run executes headless in its own container.</li>
+    <li><b>Live sanity pipeline</b> — a per-module percentage dashboard that auto-refreshes while a run is in progress.</li>
+    <li><b>PDF reporting</b> — a per-run report (Migration Preparation, Discovery, Assessment, Mobilize, Execution) generated when a run finishes.</li>
+    <li><b>RBAC &amp; audit</b> — admin / runner / viewer roles, plus an audit log of who ran what and the outcome.</li>
+    <li><b>Concurrent runs</b> — multiple users can run at once, each isolated, bounded by a configurable concurrency cap with a FIFO queue.</li>
+  </ul>
+</section>
+
+<!-- ───────────────────────── 3 ───────────────────────── -->
+<section class="page-break" id="s3">
+  <h2>3. Current Architecture</h2>
+
+  <h3>3.1 Component overview</h3>
+  <table>
+    <tr><th>Component</th><th>Technology</th><th>Responsibility</th></tr>
+    <tr><td>Control-panel UI server</td><td>Node.js (zero-dependency HTTP server)</td><td>Serves the SPA, REST endpoints, auth/RBAC, run orchestration, PDF generation</td></tr>
+    <tr><td>Frontend</td><td>Vanilla HTML/CSS/JS single page</td><td>Config forms, runs list, live pipeline iframe, audit table</td></tr>
+    <tr><td>Test suite</td><td>Playwright + playwright-bdd (Cucumber/Gherkin)</td><td>The actual E2E migration scenarios, page objects and steps</td></tr>
+    <tr><td>Runner container</td><td>Official Playwright Docker image + Chromium</td><td>One ephemeral container per run; executes headless, then self-deletes</td></tr>
+    <tr><td>Pipeline reporter</td><td>Custom Playwright reporter</td><td>Writes the live per-module % dashboard HTML during the run</td></tr>
+    <tr><td>Host</td><td>Single AWS EC2 + Docker + systemd</td><td>Runs the always-on UI container and the per-run runner containers</td></tr>
+  </table>
+
+  <h3>3.2 Architecture diagram (current)</h3>
+<pre>
+              Users (browser, on VPN / allowlisted network)
+                        |  HTTP :80
+                        v
+   +======================= EC2 instance (Docker) ========================+
+   |                                                                       |
+   |   <span class="b">concierto-ui container</span>  (always on, RUN_MODE=ui, systemd-managed)     |
+   |        |   on "Start": docker run --rm  (via mounted docker socket)   |
+   |        v                                                              |
+   |   <span class="o">runner container</span> (RUN_MODE=runner)  --> runs headless --> self-deletes|
+   |        - reads this run's isolated config + creds                     |
+   |        - writes pipeline % + report to this run's reports dir         |
+   |                                                                       |
+   |   shared host dir  /opt/concierto/                                    |
+   |        data/  uploads/  .env.ssp        (shared defaults / key)       |
+   |        runs/&lt;runId&gt;/{data,reports,.env.ssp}  (per-run isolation)       |
+   |                                                                       |
+   +============================|==========================================+
+                                |  all egress
+                                v   <span class="g">Elastic IP = single STATIC egress IP</span>
+                         Internet --> Concierto SSP platform (behind WAF)
+</pre>
+  <p class="muted">One Docker image runs in two modes. The UI container is permanent; runner containers are created per
+  run and removed on completion (<code>docker run --rm</code>). All traffic leaves through the instance's Elastic IP.</p>
+
+  <h3>3.3 The run lifecycle</h3>
+  <ol>
+    <li>User signs in and fills the configuration (or accepts saved defaults), then clicks <b>Start</b>.</li>
+    <li>The UI server creates a <code>runId</code>, snapshots that run's config into <code>runs/&lt;runId&gt;/data</code> and writes its credentials to <code>runs/&lt;runId&gt;/.env.ssp</code>.</li>
+    <li>If a concurrency slot is free, it launches an ephemeral runner container mounting <i>only that run's</i> directories; otherwise the run waits in the queue.</li>
+    <li>The container generates the BDD specs and runs the suite headless. The pipeline reporter writes a live % dashboard the UI serves back to the browser (auto-refresh every 2s).</li>
+    <li>On completion the container exits and is removed; the server records the result in the audit log and generates the per-run PDF.</li>
+    <li>A freed slot triggers the next queued run automatically.</li>
+  </ol>
+
+  <h3>3.4 Concurrency: cap, queue &amp; per-run isolation</h3>
+  <p>Each run is fully isolated — its own container, its own config snapshot, its own credentials, its own reports.
+  The number running at once is bounded by <code>MAX_CONCURRENT_RUNS</code> (default 3); excess runs queue (FIFO) and
+  start as slots free up. This is sized to the instance's RAM (each headless run needs ~1.5–2&nbsp;GB).</p>
+  <div class="warn"><b>Platform constraint:</b> the SSP application is single-session <i>per login</i>. Concurrent runs
+  therefore only work cleanly when each uses a <b>different SSP account</b>. Two runs sharing one SSP account will
+  collide on the SSP side regardless of instance size.</div>
+</section>
+
+<!-- ───────────────────────── 4 ───────────────────────── -->
+<section class="page-break" id="s4">
+  <h2>4. How a User Runs It (Today)</h2>
+  <ol>
+    <li>Open <code>http://&lt;instance-ip&gt;/</code> from an allowed (VPN / allowlisted) network.</li>
+    <li>Sign in with a control-panel account (admin / runner / viewer).</li>
+    <li><b>Assessment</b> tab — owner, application, environment, region, instance type, landing zone, CSV metadata.</li>
+    <li><b>Migration Prep</b> tab — scope details, target environment, replication server, credentials, source VMs; upload the PEM key (saved as <code>uploads/ssh-keys/lab_JH.txt</code>).</li>
+    <li><b>Environment</b> tab — SSP URL, tenant, and the SSP login credentials for this run.</li>
+    <li>Click <b>Start E2E</b>. The view switches to the <b>Runs</b> list; the new run appears and its live pipeline is shown.</li>
+    <li>Watch progress; when finished, download the per-run <b>PDF report</b>. The <b>Audit</b> tab shows run history (runners see their own; admins see all).</li>
+  </ol>
+  <table>
+    <tr><th>Role</th><th>Can run</th><th>Audit visibility</th><th>Can edit config</th></tr>
+    <tr><td>admin</td><td>Yes</td><td>All users' runs</td><td>Yes</td></tr>
+    <tr><td>runner</td><td>Yes</td><td>Own runs only</td><td>Yes</td></tr>
+    <tr><td>viewer</td><td>No (read-only)</td><td>All</td><td>No</td></tr>
+  </table>
+</section>
+
+<!-- ───────────────────────── 5 ───────────────────────── -->
+<section id="s5">
+  <h2>5. How It Is Deployed (Today)</h2>
+
+  <h3>5.1 Single-EC2, build-on-host model</h3>
+  <p>The deployment team provisions one EC2 instance, installs Docker, and whitelists its IP on the SSP platform.
+  We then clone the repository and run a single script:</p>
+<pre>git clone &lt;repo&gt; concierto &amp;&amp; cd concierto
+sudo bash deploy/ec2/deploy-on-host.sh</pre>
+  <p>The script builds the Docker image on the box, seeds the default config, installs a <code>concierto</code>
+  <b>systemd</b> service (restart-always), and starts the always-on UI container on port 80. Re-running it after a
+  <code>git pull</code> rebuilds and restarts. Terraform stacks also exist (<code>deploy/ec2</code> for a managed EC2,
+  <code>deploy/aws</code> for an optional ECS Fargate version) but are not required for this hand-off model.</p>
+
+  <h3>5.2 The static egress IP &amp; SSP WAF allowlist</h3>
+  <p>The SSP platform sits behind a Web Application Firewall that allowlists by <b>client IP</b>. Because every run
+  egresses through the instance's Elastic IP, that single IP is given to the SSP team to allowlist. Until it is
+  allowlisted, runs receive a "Web Page Blocked" WAF page. (A headless browser is also presented with a normal
+  desktop user-agent so the WAF does not flag it as a bot.)</p>
+
+  <h3>5.3 Instance sizing</h3>
+  <table>
+    <tr><th>Instance</th><th>RAM</th><th>Recommended concurrency</th><th>Notes</th></tr>
+    <tr><td>t3a.large</td><td>8 GB</td><td>2–3</td><td>Comfortable for a few parallel runs</td></tr>
+    <tr><td>t3a.xlarge</td><td>16 GB</td><td>3–4</td><td>Current target</td></tr>
+    <tr><td>m6i.2xlarge</td><td>32 GB / 8 vCPU</td><td>~8</td><td>Steady CPU (non-burstable) for wide concurrency</td></tr>
+  </table>
+  <p>RAM gates how many runs fit; CPU keeps them fast. Raise <code>MAX_CONCURRENT_RUNS</code> to match the box —
+  e.g. on 32&nbsp;GB set it to 8: trigger 10 runs and 8 execute while 2 queue and drain as slots free.</p>
+</section>
+
+<!-- ───────────────────────── 6 ───────────────────────── -->
+<section class="page-break" id="s6">
+  <h2>6. What It Stores Today</h2>
+  <p>All state today is <b>files on the instance</b> (no database yet), under <code>/opt/concierto</code>:</p>
+  <table>
+    <tr><th>Data</th><th>Location</th><th>Contains</th><th>Sensitivity</th></tr>
+    <tr><td>Assessment / Prep config</td><td><code>data/ssp/*.json</code></td><td>Migration scope, servers, landing zone, CSV metadata</td><td>Low</td></tr>
+    <tr><td>Environment / credentials</td><td><code>.env.ssp</code> (shared + per-run)</td><td>SSP URL, tenant, login &amp; CAB credentials</td><td><b>High</b></td></tr>
+    <tr><td>SSH / PEM key</td><td><code>uploads/ssh-keys/lab_JH.txt</code></td><td>Replication-server private key</td><td><b>High</b></td></tr>
+    <tr><td>Per-run snapshots</td><td><code>runs/&lt;runId&gt;/</code></td><td>That run's config, creds, reports</td><td>High</td></tr>
+    <tr><td>Reports</td><td><code>reports/pipeline/</code></td><td>Live pipeline HTML, results JSON, PDF</td><td>Low</td></tr>
+    <tr><td>Audit log</td><td><code>ui/audit-log.json</code></td><td>Run id, user, time, status, failure step</td><td>Low</td></tr>
+    <tr><td>User accounts</td><td><code>ui/users.json</code></td><td>Usernames, passwords (plaintext), roles</td><td><b>High</b></td></tr>
+    <tr><td>Sessions</td><td>In-memory (server process)</td><td>Login tokens; lost on restart</td><td>Medium</td></tr>
+  </table>
+  <p class="muted">Config, uploads, reports and the audit log persist on the host under <code>/opt/concierto</code>.
+  The per-run container filesystem is ephemeral. There is no historical run database — history lives in the audit
+  JSON and the per-run report files.</p>
+</section>
+
+<!-- ───────────────────────── 7 ───────────────────────── -->
+<section id="s7">
+  <h2>7. Security Posture (Today)</h2>
+  <p>The current model is intentionally lightweight, suited to an <b>internal tool on a locked-down network</b>.
+  The honest current state and its mitigations:</p>
+  <table>
+    <tr><th>Area</th><th>Current state</th><th>Mitigation / plan</th></tr>
+    <tr><td>Transport</td><td>HTTP only (port 80) — login password unencrypted in transit</td><td>Restrict to VPN/allowlisted CIDRs now; add TLS (reverse proxy or ACM) in the React phase</td></tr>
+    <tr><td>Passwords</td><td>Stored in plaintext in <code>users.json</code></td><td>Move to DB with salted hashes (bcrypt/argon2) — see §9.3</td></tr>
+    <tr><td>Sessions</td><td>Random token, HttpOnly + SameSite cookie, in memory</td><td>DB/Redis-backed sessions or signed JWTs in the React phase</td></tr>
+    <tr><td>SSP credentials</td><td>Written to <code>.env.ssp</code> files on disk per run</td><td>Move to a secrets manager; inject at run time, never persist</td></tr>
+    <tr><td>Network egress</td><td>Single Elastic IP, explicitly allowlisted on SSP WAF</td><td>Good — least-exposure, auditable egress</td></tr>
+    <tr><td>Access control</td><td>RBAC (admin/runner/viewer); runners isolated to own runs</td><td>Retain; back with DB-stored roles</td></tr>
+    <tr><td>Docker socket</td><td>Mounted into the UI container to launch runners (effectively host-level privilege)</td><td>Acceptable on a single-tenant box; on shared infra use a rootless/socket-proxy or ECS RunTask</td></tr>
+    <tr><td>Availability</td><td>Single instance = single point of failure</td><td>Fine for a test tool; ECS/ALB option exists for HA</td></tr>
+  </table>
+  <div class="warn"><b>Most important near-term hardening:</b> keep the UI bound to the corporate VPN/allowlisted CIDRs
+  (never <code>0.0.0.0/0</code>), and rotate the default control-panel passwords. TLS + hashed passwords + a secrets
+  manager arrive with the database phase.</div>
+</section>
+
+<!-- ───────────────────────── 8 ───────────────────────── -->
+<section class="page-break" id="s8">
+  <h2>8. Current Technology Stack</h2>
+  <table>
+    <tr><th>Layer</th><th>Today</th></tr>
+    <tr><td>Frontend</td><td>Single static HTML page + vanilla JS (no framework, no build step)</td></tr>
+    <tr><td>Backend</td><td>Node.js zero-dependency HTTP server (<code>ui/server.js</code>)</td></tr>
+    <tr><td>State</td><td>JSON files on disk (config, users, audit); in-memory sessions</td></tr>
+    <tr><td>Test framework</td><td>Playwright + playwright-bdd (Gherkin features, page objects, steps)</td></tr>
+    <tr><td>Runtime</td><td>Docker — official Playwright image; one image, two run modes</td></tr>
+    <tr><td>Orchestration</td><td>UI launches sibling runner containers via the host Docker socket</td></tr>
+    <tr><td>Hosting</td><td>Single EC2, systemd-managed, behind the corporate network</td></tr>
+  </table>
+  <p>This stack is deliberately minimal: it ships fast, has no build pipeline, and is easy to run on one box. The
+  trade-offs it accepts (no DB, plaintext users, vanilla JS, single host) are exactly what the next phase addresses.</p>
+</section>
+
+<!-- ───────────────────────── 9 ───────────────────────── -->
+<section id="s9">
+  <h2>9. Future Plans</h2>
+  <p>Four planned changes, in priority order: <b>React frontend</b>, a <b>database</b>, <b>register/login with real
+  auth</b>, and onboarding the <b>Agentic platform</b> as a second project in the same app.</p>
+
+  <h3>9.1 Why React is the right migration</h3>
+  <table>
+    <tr><th>Driver</th><th>Why React helps</th></tr>
+    <tr><td>Multiple platforms (SSP, Agentic, …)</td><td>Reusable components + routing make a card-based, multi-project UI straightforward instead of one ever-growing HTML file</td></tr>
+    <tr><td>Live, stateful views</td><td>The runs list, live pipeline and per-run state are exactly what a component model + state management handle cleanly</td></tr>
+    <tr><td>Forms grow per platform</td><td>Schema-driven forms render each platform's config from data, instead of hand-written HTML per field</td></tr>
+    <tr><td>Maintainability &amp; team scale</td><td>Componentisation, typing (TypeScript), and a build pipeline make the app testable and safe to extend</td></tr>
+    <tr><td>Ecosystem</td><td>Mature libraries for auth, tables, charts, real-time updates — less bespoke code</td></tr>
+  </table>
+
+  <h3>9.2 Why a database</h3>
+  <p>Files don't scale to multi-user history, search, and integrity. A relational database (e.g. <b>PostgreSQL</b>)
+  gives durable users, run history, per-platform configs and artifacts with proper querying and concurrency.
+  Proposed core schema:</p>
+<pre>users        (id, email, password_hash, role, created_at)
+projects     (id, name, icon, runner_image, target_grep, config_schema)   <span class="g">// SSP, Agentic, …</span>
+run_configs  (id, project_id, owner_id, name, config_json, created_at)
+runs         (id, project_id, owner_id, status, queued_at, started_at,
+              ended_at, failed_step, error)
+artifacts    (id, run_id, type, uri)        <span class="g">// pipeline html, results, PDF (in S3)</span>
+credentials  (id, owner_id, project_id, secret_ref)   <span class="g">// pointer to secrets manager</span></pre>
+  <p>SSP and Agentic become <b>rows in <code>projects</code></b>, not forks of the app.</p>
+
+  <h3>9.3 Register / Login &amp; real authentication</h3>
+  <ul>
+    <li>Self-service <b>register</b> + <b>login</b>, replacing the static <code>users.json</code>.</li>
+    <li>Passwords stored as <b>salted hashes</b> (bcrypt/argon2); never plaintext.</li>
+    <li>Sessions via signed JWT or DB/Redis-backed tokens; optional SSO/OAuth later.</li>
+    <li>Same three roles, now backed by the database and enforced in the API.</li>
+  </ul>
+
+  <h3>9.4 The Agentic platform — one app, two cards</h3>
+  <p>The new Agentic platform automation will be added to <b>this</b> control panel as a second project. The home
+  screen becomes a set of <b>cards</b> (SSP, Agentic, and future platforms). Because the run engine already accepts a
+  per-run image and grep tag, a project simply supplies its own image, config schema and credential fields — adding a
+  platform is a <b>feature, not a fork</b>.</p>
+  <div class="callout"><b>Decision:</b> one platform, multiple project cards — shared shell (auth, DB, run engine,
+  reporting, deploy); per-platform only the config, creds, image and specs. Separate apps would duplicate all the
+  expensive shared infrastructure and are only warranted if the platforms had different teams, lifecycles, or hard
+  security boundaries — which is not the case here.</div>
+</section>
+
+<!-- ───────────────────────── 10 ───────────────────────── -->
+<section class="page-break" id="s10">
+  <h2>10. Future Architecture</h2>
+<pre>
+                         Users (browser)  — HTTPS
+                                |
+                   +========================+
+                   |   <span class="b">React SPA</span> (home = cards)|   SSP card | Agentic card | …
+                   +============|===========+
+                                | REST / WebSocket
+                   +========================+
+                   |   <span class="b">API service</span> (Node)     |  auth (JWT) · RBAC · run orchestration
+                   +==+==========+==========++
+                      |          |          |
+              +-------+   +------+-----+   +-+----------------+
+              | <span class="o">Postgres</span> |   | <span class="o">Secrets Mgr</span> |   | <span class="o">Run engine</span>       |
+              | users   |   | SSP/Agentic|   | per-run containers|
+              | projects|   | creds      |   | (Docker or ECS    |
+              | runs    |   +------------+   |  Fargate RunTask) |
+              | configs |                    +---------+---------+
+              | artifacts|                             | results/artifacts
+              +----+----+                              v
+                   |                              +---------+
+                   +----------------------------> | <span class="o">S3</span>      |  pipeline HTML, PDFs, traces
+                                                  +---------+
+                                                      |  egress (static IP / allowlisted)
+                                                      v
+                                          SSP platform   |   Agentic platform
+</pre>
+  <p>The shell is shared; each platform is configuration. Runs can stay as Docker containers on a host, or move to
+  <b>ECS Fargate RunTask</b> for elastic, per-run compute. Reports/artifacts move to <b>S3</b> (durable, not lost on
+  restart); credentials move to a <b>secrets manager</b> (never persisted on disk).</p>
+</section>
+
+<!-- ───────────────────────── 11 ───────────────────────── -->
+<section id="s11">
+  <h2>11. How Runs &amp; Deployment Evolve</h2>
+  <table>
+    <tr><th>Aspect</th><th><span class="tag now">Now</span></th><th><span class="tag future">Future</span></th></tr>
+    <tr><td>Run compute</td><td>Ephemeral Docker container on the one EC2</td><td>Same, or ECS Fargate RunTask for elastic scale</td></tr>
+    <tr><td>Concurrency</td><td>Cap + queue, bounded by box RAM</td><td>Elastic (Fargate) or larger pools; queue retained</td></tr>
+    <tr><td>Config/state</td><td>JSON files on disk</td><td>PostgreSQL (users, projects, runs, configs)</td></tr>
+    <tr><td>Reports</td><td>Files under <code>/opt/concierto</code></td><td>S3 objects, linked from the DB</td></tr>
+    <tr><td>Credentials</td><td><code>.env.ssp</code> files</td><td>Secrets manager, injected at run time</td></tr>
+    <tr><td>Auth</td><td><code>users.json</code>, plaintext</td><td>Register/login, hashed passwords, JWT/SSO</td></tr>
+    <tr><td>Transport</td><td>HTTP + VPN restriction</td><td>HTTPS/TLS</td></tr>
+    <tr><td>Deploy</td><td>Build-on-host + systemd</td><td>CI/CD → image registry → rolling deploy</td></tr>
+    <tr><td>Egress</td><td>EC2 Elastic IP allowlisted</td><td>NAT/static egress per VPC, still allowlisted</td></tr>
+  </table>
+  <p class="muted">The user experience is largely unchanged — sign in, pick a platform card, configure, Start, watch
+  the live pipeline, download the report. What changes underneath is durability, security and scale.</p>
+</section>
+
+<!-- ───────────────────────── 12 ───────────────────────── -->
+<section class="page-break" id="s12">
+  <h2>12. Phased Migration Plan</h2>
+  <table>
+    <tr><th>Phase</th><th>Scope</th><th>Outcome</th></tr>
+    <tr><td>0 — Today</td><td>Vanilla UI, file state, single EC2, concurrent runs</td><td>Working internal tool (current)</td></tr>
+    <tr><td>1 — Data layer</td><td>Add PostgreSQL; migrate users, audit, configs; add register/login + hashed passwords</td><td>Durable, multi-user, real auth</td></tr>
+    <tr><td>2 — React shell</td><td>Rewrite frontend in React; introduce the <b>project</b> abstraction + card home screen</td><td>Maintainable, multi-platform-ready UI</td></tr>
+    <tr><td>3 — Agentic</td><td>Add the Agentic project (image, config schema, specs) as a second card</td><td>Two platforms, one app</td></tr>
+    <tr><td>4 — Hardening &amp; scale</td><td>TLS, secrets manager, S3 artifacts; optional ECS Fargate runs</td><td>Production-grade security &amp; elasticity</td></tr>
+  </table>
+  <div class="callout">Each phase is independently shippable. The current system keeps working throughout; the project
+  abstraction in Phase 2 is what makes Agentic (Phase 3) a drop-in rather than a rebuild.</div>
+</section>
+
+<!-- ───────────────────────── 13 ───────────────────────── -->
+<section id="s13">
+  <h2>13. Appendix — Config &amp; Environment Reference</h2>
+  <h3>Key runtime environment variables (UI container)</h3>
+  <table>
+    <tr><th>Variable</th><th>Purpose</th></tr>
+    <tr><td><code>RUN_MODE</code></td><td><code>ui</code> (control panel) or <code>runner</code> (headless run)</td></tr>
+    <tr><td><code>RUNNER_IMAGE</code></td><td>Image the UI launches per run (enables ephemeral-container mode)</td></tr>
+    <tr><td><code>RUNNER_SHARED_DIR</code></td><td>Host path bind-mounted into UI + runner containers</td></tr>
+    <tr><td><code>MAX_CONCURRENT_RUNS</code></td><td>Concurrency cap (default 3); excess runs queue</td></tr>
+    <tr><td><code>UI_PORT</code></td><td>Control-panel port (default 4100; published as 80 on the host)</td></tr>
+    <tr><td><code>BASE_URL</code> / <code>TENANT_NAME</code></td><td>SSP target URL and tenant</td></tr>
+    <tr><td><code>STANDARD_USERNAME</code> / <code>STANDARD_PASSWORD</code></td><td>SSP login credentials (per run)</td></tr>
+    <tr><td><code>TARGET_GREP</code></td><td>Tag filter for which scenarios to run (default <code>@e2e</code>)</td></tr>
+  </table>
+  <h3>Repository deployment assets</h3>
+  <table>
+    <tr><th>Path</th><th>Purpose</th></tr>
+    <tr><td><code>deploy/ec2/deploy-on-host.sh</code></td><td>Build-and-run on a provided EC2 (current method)</td></tr>
+    <tr><td><code>deploy/ec2/*.tf</code></td><td>Terraform to provision a managed EC2 + Elastic IP</td></tr>
+    <tr><td><code>deploy/aws/*.tf</code></td><td>Optional ECS Fargate stack (scale-out path)</td></tr>
+    <tr><td><code>ui/server.js</code></td><td>Control-panel server + run engine</td></tr>
+    <tr><td><code>ui/users.json</code></td><td>Control-panel accounts (to be replaced by DB)</td></tr>
+  </table>
+  <p class="muted" style="margin-top:24px;text-align:center;">Concierto Migrate — Control Panel · Architecture &amp; Roadmap · v1.0</p>
+</section>
+
+</body>
+</html>

@@ -47,14 +47,19 @@ const ENV_KEYS = ['BASE_URL', 'TENANT_NAME', 'STANDARD_USERNAME', 'STANDARD_PASS
 
 const USERS_FILE = path.join(__dirname, 'users.json');
 const AUDIT_FILE = path.join(__dirname, 'audit-log.json');
+// Local-mode (non-container) fallback paths — a single shared pipeline/report.
 const RESULTS_FILE = path.join(ROOT, 'reports', 'pipeline', 'results.json');
 const REPORT_PDF = path.join(ROOT, 'reports', 'pipeline', 'report.pdf');
 
-let child = null;            // running E2E process (or null)
-let logBuffer = [];          // captured output lines
-let runStatus = 'idle';      // idle | running | passed | failed
-let currentRun = null;       // { runId, user, role, startedAt } while running
-const sseClients = new Set();
+// ── Concurrent run engine ─────────────────────────────────────────────────────
+// Each run is isolated: its own ephemeral container, config + creds snapshot, reports
+// dir, log buffer and SSE subscribers. A cap + FIFO queue bound how many run at once
+// (one box only has so much RAM; the SSP app is single-session PER credential set, so
+// concurrent runs only make sense when each uses different SSP creds).
+const RUNS_DIR = path.join(ROOT, 'runs');                       // per-run isolated dirs
+const MAX_CONCURRENT = parseInt(process.env.MAX_CONCURRENT_RUNS || '3', 10);
+const runs = new Map();   // runId -> run object (see makeRun)
+const runQueue = [];      // runIds waiting for a free slot
 
 // ── Auth / RBAC ──────────────────────────────────────────────────────────────
 // Roles: admin (run + see all audit), runner (run + see own audit), viewer (read-only).
@@ -169,10 +174,10 @@ function getConfig() {
     };
 }
 
-function saveConfig(body) {
-    // assessment.json — update only the exposed fields, preserve the rest
-    const a = readJson(ASSESS);
-    const A = body.assessment || {};
+// Apply the UI's assessment payload onto a base assessment.json object (only the exposed
+// fields; everything else is preserved). Returns the mutated object.
+function applyAssessment(a, A) {
+    A = A || {};
     a.create = a.create || {}; a.review = a.review || {}; a.review.cloud = a.review.cloud || {}; a.landingZone = a.landingZone || {};
     a.create.ownerName = A.ownerName;
     a.create.businessFunction = A.businessFunction;
@@ -192,11 +197,12 @@ function saveConfig(body) {
     a.csvMetadata.datacenter = A.datacenter;
     a.csvMetadata.businessUnit = A.businessUnit;
     a.csvMetadata.businessService = A.businessService;
-    writeJson(ASSESS, a);
+    return a;
+}
 
-    // migrationPreparation.json
-    const p = readJson(PREP);
-    const P = body.prep || {};
+// Apply the UI's migration-prep payload onto a base migrationPreparation.json object.
+function applyPrep(p, P) {
+    P = P || {};
     p.basicDetails = p.basicDetails || {}; p.basicDetails.ipAddress = p.basicDetails.ipAddress || {};
     Object.assign(p.basicDetails.ipAddress, {
         scopeNamePrefix: P.scopeNamePrefix, migrationLeadName: P.migrationLeadName,
@@ -214,44 +220,90 @@ function saveConfig(body) {
     p.sourceVms.vms = (P.vms || [])
         .filter((v) => v && v.privateIpAddress && String(v.privateIpAddress).trim())
         .map((v) => ({ osType: v.osType === 'Linux' ? 'Linux' : 'Windows', privateIpAddress: String(v.privateIpAddress).trim(), instanceType: String(v.instanceType || '').trim() }));
-    writeJson(PREP, p);
+    return p;
+}
 
-    // .env.ssp
+// Write a fresh .env.ssp-style file with just the UI-exposed keys.
+function writeEnvFile(file, values) {
+    values = values || {};
+    const lines = ENV_KEYS.filter((k) => values[k] !== undefined && values[k] !== '').map((k) => `${k}=${values[k]}`);
+    fs.writeFileSync(file, lines.join('\n') + '\n', 'utf8');
+}
+
+// Save the UI config to the SHARED files (the editable defaults / local-dev source of truth).
+function saveConfig(body) {
+    writeJson(ASSESS, applyAssessment(readJson(ASSESS), body.assessment));
+    writeJson(PREP, applyPrep(readJson(PREP), body.prep));
     writeEnv(body.env || {});
 }
 
-// ── SSE / run management ─────────────────────────────────────────────────────
-function broadcast(event, data) {
-    const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const res of sseClients) { try { res.write(payload); } catch { /* client gone */ } }
+// Snapshot the posted config into an isolated per-run dir so concurrent runs never clobber
+// each other. Copies the shared data tree (preserves non-exposed fields + extra files), then
+// overlays this run's payload, and writes this run's creds to its own .env.ssp.
+function writeRunConfig(runId, body) {
+    body = body || {};
+    const runDir = path.join(RUNS_DIR, runId);
+    fs.cpSync(path.join(ROOT, 'data'), path.join(runDir, 'data'), { recursive: true });
+    fs.mkdirSync(path.join(runDir, 'reports', 'pipeline'), { recursive: true });
+    const aPath = path.join(runDir, 'data', 'ssp', 'assessment.json');
+    const pPath = path.join(runDir, 'data', 'ssp', 'migrationPreparation.json');
+    writeJson(aPath, applyAssessment(readJson(aPath), body.assessment));
+    writeJson(pPath, applyPrep(readJson(pPath), body.prep));
+    writeEnvFile(path.join(runDir, '.env.ssp'), body.env);
+    return runDir;
 }
 
 const stripAnsi = (s) => s.replace(/\x1B\[[0-9;]*[A-Za-z]/g, '');
 
-function pushLog(text) {
-    const clean = stripAnsi(text);
-    logBuffer.push(clean);
-    if (logBuffer.length > 5000) logBuffer = logBuffer.slice(-4000);
-    broadcast('log', { text: clean });
+// ── Concurrent run engine ─────────────────────────────────────────────────────
+// A "run" owns its process, log buffer, SSE subscribers and (in container mode) an
+// isolated config/reports dir. Runs above MAX_CONCURRENT wait in runQueue (FIFO).
+function makeRun(session) {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const rand = crypto.randomBytes(2).toString('hex'); // unique even for same-second concurrent starts
+    const runId = `run_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${rand}`;
+    // Container mode → isolated per-run reports dir; local dev → the single shared reports dir.
+    const reportsDir = RUNNER_IMAGE ? path.join(RUNS_DIR, runId, 'reports') : path.join(ROOT, 'reports');
+    return { runId, user: (session && session.user) || 'unknown', role: (session && session.role) || '-', status: 'queued', queuedAt: Date.now(), startedAt: null, endedAt: null, proc: null, logBuffer: [], sseClients: new Set(), reportsDir };
 }
 
-// Build the command for one run. In RUNNER_IMAGE mode it's an ephemeral, self-deleting
-// container (`docker run --rm`); otherwise the in-process local runner (headed unless
-// HEADLESS=1). The container reads UI-saved config and writes reports via shared volumes.
-function buildRunCommand(runId) {
+const runView = (r) => ({ runId: r.runId, user: r.user, role: r.role, status: r.status, queuedAt: r.queuedAt, startedAt: r.startedAt, endedAt: r.endedAt });
+function visibleRuns(session) {
+    const all = [...runs.values()].sort((a, b) => b.queuedAt - a.queuedAt);
+    return (session.role === 'runner' ? all.filter((r) => r.user === session.user) : all).map(runView); // runners see own only
+}
+const activeCount = () => [...runs.values()].filter((r) => r.status === 'running').length;
+
+function pushRunLog(run, text) {
+    const clean = stripAnsi(text);
+    run.logBuffer.push(clean);
+    if (run.logBuffer.length > 5000) run.logBuffer = run.logBuffer.slice(-4000);
+    const payload = `event: log\ndata: ${JSON.stringify({ text: clean })}\n\n`;
+    for (const res of run.sseClients) { try { res.write(payload); } catch { /* gone */ } }
+}
+function pushRunStatus(run) {
+    const payload = `event: status\ndata: ${JSON.stringify({ status: run.status, runId: run.runId })}\n\n`;
+    for (const res of run.sseClients) { try { res.write(payload); } catch { /* gone */ } }
+}
+
+// Container mode → ephemeral `docker run --rm` mounting THIS run's isolated config/reports +
+// its own .env.ssp creds (so concurrent runs with different creds never collide). Local dev →
+// in-process runner against the shared repo (headed unless HEADLESS=1).
+function buildRunCommand(run) {
     if (RUNNER_IMAGE) {
-        // Ensure .env.ssp exists so Docker bind-mounts it as a file (not a new directory).
-        try { if (!fs.existsSync(ENV_FILE)) fs.writeFileSync(ENV_FILE, '', 'utf8'); } catch { /* best effort */ }
         const S = RUNNER_SHARED_DIR;
+        const runHost = `${S}/runs/${run.runId}`;
+        const tenantCode = process.env.TENANT_CODE ? ` -e TENANT_CODE=${process.env.TENANT_CODE}` : '';
         return [
             'docker run --rm',
-            `--name ${runId}`,
-            `-v "${S}/data:/app/data"`,
-            `-v "${S}/reports:/app/reports"`,
+            `--name ${run.runId}`,
+            `-v "${runHost}/data:/app/data"`,
+            `-v "${runHost}/reports:/app/reports"`,
+            `-v "${runHost}/.env.ssp:/app/.env.ssp"`,
             `-v "${S}/uploads:/app/uploads"`,
-            `-v "${S}/.env.ssp:/app/.env.ssp"`,
             '-e RUN_MODE=runner -e ENV=ssp -e PROJECT=migrate -e HEADLESS=1',
-            `-e TARGET_GREP=${process.env.TARGET_GREP || '@e2e'}`,
+            `-e TARGET_GREP=${process.env.TARGET_GREP || '@e2e'}` + tenantCode,
             RUNNER_IMAGE,
         ].join(' ');
     }
@@ -260,59 +312,77 @@ function buildRunCommand(runId) {
         '--project=migrate "migrate/.features-gen/features/SSP/Migrate_SSP_E2E_Migration.feature.spec.js"' + headedFlag;
 }
 
-function startRun(user) {
-    if (child) return false;
-    logBuffer = [];
-    runStatus = 'running';
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const runId = `run_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-    currentRun = { runId, user: (user && user.user) || 'unknown', role: (user && user.role) || '-', startedAt: Date.now() };
-    // Fresh results + clear any previous PDF so the report reflects only this run
+// Queue a run (snapshotting its config first), then dispatch if a slot is free. Returns runId.
+function startRun(session, config) {
+    const run = makeRun(session);
+    runs.set(run.runId, run);
     try {
-        fs.mkdirSync(path.dirname(RESULTS_FILE), { recursive: true });
-        fs.writeFileSync(RESULTS_FILE, JSON.stringify({ runId, startedAt: new Date().toISOString() }, null, 2));
-        fs.rmSync(REPORT_PDF, { force: true });
-    } catch { /* best effort */ }
-    recordRunStart(currentRun);
-    broadcast('status', { status: runStatus, runId, user: currentRun.user });
-
-    // In RUNNER_IMAGE mode this is an ephemeral `docker run --rm` container; otherwise the
-    // in-process local runner (headed unless HEADLESS=1). Either way output streams to SSE.
-    const line = buildRunCommand(runId);
-    pushLog('▶ Starting E2E migration run...\n$ ' + line + '\n');
-    child = spawn(line, { cwd: ROOT, shell: true, env: { ...process.env } });
-
-    child.stdout.on('data', (d) => { process.stdout.write(d); pushLog(d.toString()); });
-    child.stderr.on('data', (d) => { process.stderr.write(d); pushLog(d.toString()); });
-    child.on('close', (code) => {
-        runStatus = code === 0 ? 'passed' : 'failed';
-        pushLog(`\n${runStatus === 'passed' ? '✅ Run completed successfully' : '❌ Run finished with failures'} (exit ${code}).\n`);
-        const finishedRun = currentRun;
-        if (finishedRun) finalizeRun(finishedRun, runStatus, logBuffer.join(''));
-        broadcast('status', { status: runStatus, runId: finishedRun && finishedRun.runId, user: finishedRun && finishedRun.user });
-        currentRun = null;
-        child = null;
-        // Generate the PDF report (pass or fail) — fire and forget
-        generateReport(finishedRun, runStatus).catch((e) => console.warn('[report] failed:', e && e.message));
-    });
-    child.on('error', (err) => { pushLog('Spawn error: ' + err.message + '\n'); runStatus = 'failed'; broadcast('status', { status: runStatus }); child = null; });
-    return true;
+        if (RUNNER_IMAGE) writeRunConfig(run.runId, config); // isolated per-run snapshot
+        else if (config) saveConfig(config);                 // local dev → shared files
+    } catch (e) {
+        run.status = 'failed'; run.endedAt = Date.now();
+        pushRunLog(run, 'Config snapshot failed: ' + (e && e.message) + '\n');
+        return run.runId;
+    }
+    recordRunStart({ runId: run.runId, user: run.user, role: run.role, startedAt: Date.now() });
+    pushRunLog(run, `▶ Queued ${run.runId} (by ${run.user}).\n`);
+    runQueue.push(run.runId);
+    dispatch();
+    return run.runId;
 }
 
-function stopRun() {
-    if (!child) return;
-    pushLog('\n⏹ Stopping run...\n');
-    // In RUNNER_IMAGE mode the child is the `docker run` client — stop the container (named
-    // after the runId) so it doesn't keep running headless after we detach from it.
-    if (RUNNER_IMAGE && currentRun) {
-        try { spawn('docker', ['stop', currentRun.runId], { shell: true }); } catch { /* best effort */ }
+function dispatch() {
+    while (activeCount() < MAX_CONCURRENT && runQueue.length) {
+        const run = runs.get(runQueue.shift());
+        if (run && run.status === 'queued') launchRun(run);
     }
-    if (process.platform === 'win32') {
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { shell: true });
-    } else {
-        child.kill('SIGTERM');
-    }
+}
+
+function launchRun(run) {
+    run.status = 'running';
+    run.startedAt = Date.now();
+    // Fresh results stub + clear any stale PDF in THIS run's pipeline dir.
+    try {
+        const pipeDir = path.join(run.reportsDir, 'pipeline');
+        fs.mkdirSync(pipeDir, { recursive: true });
+        fs.writeFileSync(path.join(pipeDir, 'results.json'), JSON.stringify({ runId: run.runId, startedAt: new Date().toISOString() }, null, 2));
+        fs.rmSync(path.join(pipeDir, 'report.pdf'), { force: true });
+    } catch { /* best effort */ }
+    pushRunStatus(run);
+
+    const line = buildRunCommand(run);
+    pushRunLog(run, '$ ' + line + '\n');
+    const proc = spawn(line, { cwd: ROOT, shell: true, env: { ...process.env } });
+    run.proc = proc;
+    proc.stdout.on('data', (d) => { process.stdout.write(d); pushRunLog(run, d.toString()); });
+    proc.stderr.on('data', (d) => { process.stderr.write(d); pushRunLog(run, d.toString()); });
+    proc.on('close', (code) => {
+        run.status = code === 0 ? 'passed' : 'failed';
+        run.endedAt = Date.now();
+        run.proc = null;
+        pushRunLog(run, `\n${run.status === 'passed' ? '✅ Run completed successfully' : '❌ Run finished with failures'} (exit ${code}).\n`);
+        finalizeRun({ runId: run.runId, startedAt: run.startedAt }, run.status, run.logBuffer.join(''));
+        pushRunStatus(run);
+        generateReport(run).catch((e) => console.warn('[report] failed:', e && e.message));
+        dispatch(); // a slot freed up — start the next queued run
+    });
+    proc.on('error', (err) => {
+        run.status = 'failed'; run.endedAt = Date.now(); run.proc = null;
+        pushRunLog(run, 'Spawn error: ' + err.message + '\n');
+        pushRunStatus(run);
+        dispatch();
+    });
+}
+
+function stopRun(runId) {
+    const run = runs.get(runId);
+    if (!run || !run.proc) return false;
+    pushRunLog(run, '\n⏹ Stopping run...\n');
+    // Container mode: the child is the `docker run` client — stop the named container too.
+    if (RUNNER_IMAGE) { try { spawn('docker', ['stop', run.runId], { shell: true }); } catch { /* best effort */ } }
+    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(run.proc.pid), '/T', '/F'], { shell: true });
+    else run.proc.kill('SIGTERM');
+    return true;
 }
 
 // ── PDF report ───────────────────────────────────────────────────────────────
@@ -410,27 +480,29 @@ function buildReportHtml(run, status, results, pipeImg) {
     </div></body></html>`;
 }
 
-async function generateReport(run, status) {
+async function generateReport(run) {
     let chromium;
     try { ({ chromium } = require('playwright')); }
     catch { try { ({ chromium } = require('@playwright/test')); } catch (e) { console.warn('[report] playwright unavailable:', e.message); return; } }
+    const pipeDir = path.join(run.reportsDir, 'pipeline');
+    const pdfPath = path.join(pipeDir, 'report.pdf');
     let results = {};
-    try { results = JSON.parse(fs.readFileSync(RESULTS_FILE, 'utf8')); } catch { /* empty */ }
+    try { results = JSON.parse(fs.readFileSync(path.join(pipeDir, 'results.json'), 'utf8')); } catch { /* empty */ }
     let browser;
     try {
         browser = await chromium.launch();
         const page = await browser.newPage({ viewport: { width: 1320, height: 920 } });
         let pipeImg = '';
         try {
-            await page.goto(`http://localhost:${PORT}/pipeline`, { waitUntil: 'networkidle', timeout: 15000 });
+            await page.goto(`http://localhost:${PORT}/pipeline?runId=${run.runId}`, { waitUntil: 'networkidle', timeout: 15000 });
             await page.waitForTimeout(800);
             pipeImg = 'data:image/png;base64,' + (await page.screenshot({ fullPage: true })).toString('base64');
         } catch (e) { console.warn('[report] pipeline screenshot failed:', e.message); }
-        await page.setContent(buildReportHtml(run, status, results, pipeImg), { waitUntil: 'load' });
-        fs.mkdirSync(path.dirname(REPORT_PDF), { recursive: true });
-        await page.pdf({ path: REPORT_PDF, format: 'A4', printBackground: true, margin: { top: '14mm', bottom: '14mm', left: '12mm', right: '12mm' } });
-        console.log('[report] PDF generated →', REPORT_PDF);
-        broadcast('report', { ready: true });
+        await page.setContent(buildReportHtml(run, run.status, results, pipeImg), { waitUntil: 'load' });
+        fs.mkdirSync(pipeDir, { recursive: true });
+        await page.pdf({ path: pdfPath, format: 'A4', printBackground: true, margin: { top: '14mm', bottom: '14mm', left: '12mm', right: '12mm' } });
+        console.log(`[report] PDF generated → ${pdfPath}`);
+        pushRunStatus(run); // nudge subscribers; PDF download becomes available
     } catch (e) {
         console.warn('[report] generation failed:', e.message);
     } finally {
@@ -455,6 +527,7 @@ function readBody(req) {
 
 const server = http.createServer(async (req, res) => {
     const url = req.url.split('?')[0];
+    const q = new URL(req.url, 'http://localhost').searchParams;
     try {
         if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
             return sendFile(res, path.join(PUBLIC, 'index.html'), 'text/html; charset=utf-8');
@@ -490,9 +563,14 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 200, getConfig());
         }
         if (req.method === 'GET' && url === '/api/report') {
-            if (!fs.existsSync(REPORT_PDF)) return sendJson(res, 404, { error: 'No report yet — run the E2E first.' });
-            res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="concierto-e2e-report.pdf"' });
-            return fs.createReadStream(REPORT_PDF).pipe(res);
+            const run = runs.get(q.get('runId'));
+            const pdf = run ? path.join(run.reportsDir, 'pipeline', 'report.pdf') : REPORT_PDF;
+            if (!fs.existsSync(pdf)) return sendJson(res, 404, { error: 'No report yet — run the E2E first.' });
+            res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="concierto-e2e-${run ? run.runId : 'report'}.pdf"` });
+            return fs.createReadStream(pdf).pipe(res);
+        }
+        if (req.method === 'GET' && url === '/api/runs') {
+            return sendJson(res, 200, { role: session.role, max: MAX_CONCURRENT, active: activeCount(), queued: runQueue.length, runs: visibleRuns(session) });
         }
         if (req.method === 'GET' && url === '/api/audit') {
             let entries = loadAudit();
@@ -519,21 +597,30 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'POST' && url === '/api/start') {
             if (!canRun) return sendJson(res, 403, { ok: false, error: 'viewer role cannot start runs' });
             const body = await readBody(req);
-            if (body && body.config) { try { saveConfig(body.config); } catch (e) { return sendJson(res, 500, { ok: false, error: String(e) }); } }
-            const started = startRun(session);
-            return sendJson(res, 200, { ok: started, alreadyRunning: !started });
+            const runId = startRun(session, body && body.config);   // always accepted; queued if at cap
+            const run = runs.get(runId);
+            return sendJson(res, 200, { ok: true, runId, status: run ? run.status : 'queued', active: activeCount(), max: MAX_CONCURRENT });
         }
         if (req.method === 'POST' && url === '/api/stop') {
             if (!canRun) return sendJson(res, 403, { ok: false, error: 'viewer role cannot stop runs' });
-            stopRun(); return sendJson(res, 200, { ok: true });
+            const { runId } = await readBody(req);
+            const run = runs.get(runId);
+            if (!run) return sendJson(res, 404, { ok: false, error: 'no such run' });
+            if (session.role === 'runner' && run.user !== session.user) return sendJson(res, 403, { ok: false, error: 'not your run' });
+            stopRun(runId); return sendJson(res, 200, { ok: true });
         }
         if (req.method === 'GET' && url === '/api/stream') {
+            const run = runs.get(q.get('runId'));
             res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
             res.write('retry: 2000\n\n');
-            res.write(`event: status\ndata: ${JSON.stringify({ status: runStatus })}\n\n`);
-            if (logBuffer.length) res.write(`event: log\ndata: ${JSON.stringify({ text: logBuffer.join('') })}\n\n`);
-            sseClients.add(res);
-            req.on('close', () => sseClients.delete(res));
+            if (run) {
+                res.write(`event: status\ndata: ${JSON.stringify({ status: run.status, runId: run.runId })}\n\n`);
+                if (run.logBuffer.length) res.write(`event: log\ndata: ${JSON.stringify({ text: run.logBuffer.join('') })}\n\n`);
+                run.sseClients.add(res);
+                req.on('close', () => run.sseClients.delete(res));
+            } else {
+                res.write(`event: status\ndata: ${JSON.stringify({ status: 'unknown' })}\n\n`);
+            }
             return;
         }
         // Static assets from ui/public (logo, etc.) — safe, no path traversal
@@ -546,9 +633,11 @@ const server = http.createServer(async (req, res) => {
             }
         }
         if (req.method === 'GET' && url === '/pipeline') {
-            if (fs.existsSync(PIPELINE)) return sendFile(res, PIPELINE, 'text/html; charset=utf-8');
+            const run = runs.get(q.get('runId'));
+            const file = run ? path.join(run.reportsDir, 'pipeline', 'index.html') : PIPELINE;
+            if (fs.existsSync(file)) return sendFile(res, file, 'text/html; charset=utf-8');
             res.writeHead(200, { 'Content-Type': 'text/html' });
-            return res.end('<body style="font-family:system-ui;background:#0b1220;color:#94a3b8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div>No pipeline yet — click <b style="color:#38bdf8">&nbsp;Start E2E&nbsp;</b> to begin.</div></body>');
+            return res.end('<body style="font-family:system-ui;background:#0b1220;color:#94a3b8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><div>Waiting for the run to produce pipeline output…</div></body>');
         }
         res.writeHead(404); res.end('Not found');
     } catch (e) {
