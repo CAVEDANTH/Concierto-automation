@@ -244,6 +244,11 @@ function writeRunConfig(runId, body) {
     body = body || {};
     const runDir = path.join(RUNS_DIR, runId);
     fs.cpSync(path.join(ROOT, 'data'), path.join(runDir, 'data'), { recursive: true });
+    // Per-run uploads copy: the PEM key + the File-Based Discovery CSV that the run REGENERATES
+    // (uploads/FileBasedDiscovery/CA_Auto.csv). Isolating it stops concurrent runs from
+    // clobbering each other's CSV (run A must upload its OWN discovered hosts, not run B's).
+    const srcUploads = path.join(ROOT, 'uploads');
+    if (fs.existsSync(srcUploads)) fs.cpSync(srcUploads, path.join(runDir, 'uploads'), { recursive: true });
     fs.mkdirSync(path.join(runDir, 'reports', 'pipeline'), { recursive: true });
     const aPath = path.join(runDir, 'data', 'ssp', 'assessment.json');
     const pPath = path.join(runDir, 'data', 'ssp', 'migrationPreparation.json');
@@ -301,7 +306,7 @@ function buildRunCommand(run) {
             `-v "${runHost}/data:/app/data"`,
             `-v "${runHost}/reports:/app/reports"`,
             `-v "${runHost}/.env.ssp:/app/.env.ssp"`,
-            `-v "${S}/uploads:/app/uploads"`,
+            `-v "${runHost}/uploads:/app/uploads"`,
             '-e RUN_MODE=runner -e ENV=ssp -e PROJECT=migrate -e HEADLESS=1',
             `-e TARGET_GREP=${process.env.TARGET_GREP || '@e2e'}` + tenantCode,
             RUNNER_IMAGE,

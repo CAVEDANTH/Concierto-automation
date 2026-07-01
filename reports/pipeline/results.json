@@ -1,26 +1,4 @@
 {
-  "runId": "run_20260629_163204",
-  "startedAt": "2026-06-29T11:02:04.909Z",
-  "migrationPrep": {
-    "completed": true,
-    "scopeName": "HostScope_0629163252",
-    "replicationServer": "PS_CA_ProxyServer_0629163310",
-    "validatedServers": [
-      {
-        "ip": "10.20.17.85",
-        "osType": "Linux",
-        "status": "failed",
-        "connection": "No Connection Initiated"
-      },
-      {
-        "ip": "10.20.17.59",
-        "osType": "Windows",
-        "status": "failed",
-        "connection": "No Connection Initiated"
-      }
-    ],
-    "passed": 0,
-    "failed": 2
-  },
-  "updatedAt": "2026-06-29T11:19:46.310Z"
+  "runId": "run_20260630_201502_e32c",
+  "startedAt": "2026-06-30T14:45:02.483Z"
 }

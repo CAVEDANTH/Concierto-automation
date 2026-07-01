@@ -1,5 +1,16 @@
 [
   {
+    "runId": "run_20260630_201502_e32c",
+    "user": "admin",
+    "role": "admin",
+    "startedAt": "2026-06-30T14:45:02.471Z",
+    "endedAt": "2026-06-30T14:48:11.813Z",
+    "durationMs": 189331,
+    "status": "failed",
+    "failedStep": "When I add source VMs from config",
+    "errorMessage": "Error: page.waitForTimeout: Target page, context or browser has been closed"
+  },
+  {
     "runId": "run_20260629_163204",
     "user": "admin",
     "role": "admin",

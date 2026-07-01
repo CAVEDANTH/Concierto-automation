@@ -169,8 +169,9 @@
    |        - writes pipeline % + report to this run's reports dir         |
    |                                                                       |
    |   shared host dir  /opt/concierto/                                    |
-   |        data/  uploads/  .env.ssp        (shared defaults / key)       |
-   |        runs/&lt;runId&gt;/{data,reports,.env.ssp}  (per-run isolation)       |
+   |        data/  uploads/  .env.ssp     (shared defaults / uploaded key) |
+   |        runs/&lt;runId&gt;/{data,uploads,reports,.env.ssp} (per-run isolation)|
+   |        (per-run uploads keeps each run's regenerated CSV separate)     |
    |                                                                       |
    +============================|==========================================+
                                 |  all egress
@@ -259,7 +260,7 @@ sudo bash deploy/ec2/deploy-on-host.sh</pre>
     <tr><td>Assessment / Prep config</td><td><code>data/ssp/*.json</code></td><td>Migration scope, servers, landing zone, CSV metadata</td><td>Low</td></tr>
     <tr><td>Environment / credentials</td><td><code>.env.ssp</code> (shared + per-run)</td><td>SSP URL, tenant, login &amp; CAB credentials</td><td><b>High</b></td></tr>
     <tr><td>SSH / PEM key</td><td><code>uploads/ssh-keys/lab_JH.txt</code></td><td>Replication-server private key</td><td><b>High</b></td></tr>
-    <tr><td>Per-run snapshots</td><td><code>runs/&lt;runId&gt;/</code></td><td>That run's config, creds, reports</td><td>High</td></tr>
+    <tr><td>Per-run snapshots</td><td><code>runs/&lt;runId&gt;/</code></td><td>That run's config, creds, uploads (incl. its regenerated File-Based Discovery CSV), reports</td><td>High</td></tr>
     <tr><td>Reports</td><td><code>reports/pipeline/</code></td><td>Live pipeline HTML, results JSON, PDF</td><td>Low</td></tr>
     <tr><td>Audit log</td><td><code>ui/audit-log.json</code></td><td>Run id, user, time, status, failure step</td><td>Low</td></tr>
     <tr><td>User accounts</td><td><code>ui/users.json</code></td><td>Usernames, passwords (plaintext), roles</td><td><b>High</b></td></tr>
